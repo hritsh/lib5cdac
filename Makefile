@@ -17,7 +17,7 @@ AF_SRC   = $(filter-out $(AF)/log.c,$(wildcard $(AF)/*.c $(AF)/*.m)) src/core/pr
 AF_OBJ   = $(patsubst %,$(B)/af/%.o,$(notdir $(AF_SRC)))
 VPATH    = $(AF):src/core
 
-.PHONY: all test app ipa install run clean
+.PHONY: all test app ipa install run bt clean
 all: test ipa
 
 test: $(B)/test_engine
@@ -48,5 +48,29 @@ install: ipa
 	scripts/device.sh install $(B)/PocketReceiver.ipa
 run:
 	scripts/device.sh run $(BUNDLE)
+
+# Bluetooth daemon. BTstack is free for non-commercial use only.
+BS       = third_party/btstack
+BT_CLASSIC = a2dp a2dp_sink avdtp avdtp_acceptor avdtp_initiator avdtp_sink avdtp_util avrcp avrcp_controller avrcp_target \
+           btstack_link_key_db_tlv btstack_sbc_bluedroid btstack_sbc_decoder_bluedroid btstack_sbc_plc sdp_client sdp_server sdp_util
+BT_CORE  = btstack_linked_list btstack_memory btstack_memory_pool btstack_run_loop btstack_run_loop_base btstack_tlv btstack_util \
+           ad_parser btstack_crypto hci hci_cmd hci_dump hci_event hci_event_builder hci_transport_h4 l2cap l2cap_signaling
+BT_POSIX = btstack_run_loop_posix btstack_tlv_posix hci_dump_posix_fs hci_dump_posix_stdout
+BT_INC   = -Isrc/bt -I$(BS)/src -I$(BS)/src/classic -I$(BS)/platform/posix -I$(BS)/3rd-party/bluedroid/decoder/include \
+           -I$(BS)/3rd-party/bluedroid/encoder/include -I$(BS)/3rd-party/rijndael -I$(BS)/3rd-party/micro-ecc -I$(BS)/3rd-party/yxml
+BT_LIB   = $(BT_CORE:%=$(BS)/src/%.c) $(BT_CLASSIC:%=$(BS)/src/classic/%.c) $(BT_POSIX:%=$(BS)/platform/posix/%.c) \
+           $(wildcard $(BS)/3rd-party/bluedroid/decoder/srce/*.c) $(BS)/3rd-party/rijndael/rijndael.c
+BT_OBJ   = $(patsubst %.c,$(B)/bt/%.o,$(BT_LIB))
+
+bt: $(B)/prbt
+$(B)/prbt: $(wildcard src/bt/*) $(BT_OBJ) Makefile
+	$(CC) $(CFLAGS) -Wextra $(BT_INC) $(wildcard src/bt/*.c) $(BT_OBJ) $(LDFLAGS) -framework CoreFoundation -o $@
+	@test "$$(lipo -archs $@)" = armv7
+	python3 scripts/check_macho.py $@
+	ldid -S $@
+$(B)/bt/%.o: %.c src/bt/btstack_config.h Makefile
+	@mkdir -p $(dir $@)
+	@$(CC) $(CFLAGS) -w $(BT_INC) -c $< -o $@
+
 clean:
 	rm -rf $(B)

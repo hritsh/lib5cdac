@@ -53,6 +53,19 @@ Identifiers and raw logs stay out of this file.
 - **Parked:** Bluetooth comes first (see ROADMAP.md). To resume, find out whether the app
   crashes or deadlocks in SETUP.
 
+## E5 — Root shell (2026-12-25, open)
+
+- **Hypothesis:** Saurik's OpenSSH 6.7p1-13 gives a root shell over USB.
+- **Method:** the owner installed it with Zebra; connected through `iproxy`.
+- **Actual:** the port opens but no SSH banner arrives. Each attempt leaves a launchd report:
+  "This daemon/service is not allowed to execute." OpenSSH does not start under the Socket
+  jailbreak. [Socket issue 5](https://github.com/staturnzz/socket/issues/5) reports the same
+  and suggests Dropbear.
+- **Reverted:** not needed; Dropbear depends on the OpenSSH package.
+- **Next:** LukeZGD's Dropbear 1.0.3 (contains armv7; SHA-256 matches its repo manifest). Its
+  description says Wi-Fi access is off, but its launchd plist listens on every interface.
+  Keep Wi-Fi off until it is bound to localhost and passwords are changed.
+
 ## Host tests
 
 `make test`: all pass. Ten simulated minutes at ±300 ppm clock error with no underruns;

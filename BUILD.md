@@ -10,6 +10,7 @@ make test                    # engine tests, run on the Mac
 make ipa                     # build/PocketReceiver.ipa
 make install                 # over USB
 make run                     # needs the 10.3 developer image mounted
+make bt                      # build/prbt, the Bluetooth daemon (non-commercial, see README)
 ```
 
 The phone needs a jailbreak that accepts ad-hoc signatures for installs (AppSync Unified).

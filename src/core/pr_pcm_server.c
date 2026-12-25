@@ -30,7 +30,7 @@ static int read_full(int fd, void *buf, size_t n) {
 static double now(void) { struct timeval t; gettimeofday(&t, NULL); return t.tv_sec + t.tv_usec / 1e6; }
 
 static void serve(int fd, const char *peer) {
-    struct { char magic[4]; uint32_t rate, reserved; } h;
+    struct { char magic[4]; uint32_t rate, flags; } h;
     if (read_full(fd, &h, sizeof h) || memcmp(h.magic, "PRP1", 4)) return;
     if (h.rate < 8000 || h.rate > 96000) return;
     cbs.begin(cbs.ctx, h.rate, peer);
@@ -45,6 +45,9 @@ static void serve(int fd, const char *peer) {
         uint32_t frames = (uint32_t)(have / 4), done = 0;
         // A sender may run faster than real time. Not reading makes TCP slow it down,
         // which keeps the buffer near its target instead of dropping audio.
+        // A live source (flag 1, Bluetooth) has its own clock: never hold it back, let the
+        // engine's drift loop follow it.
+        if (h.flags & 1) { pr_engine_push(engine, (int16_t *)(void *)buf, frames); done = frames; }
         while (done < frames) {
             pr_stats s; pr_engine_get_stats(engine, &s);
             if (s.buffered > limit) { usleep(5000); continue; }
