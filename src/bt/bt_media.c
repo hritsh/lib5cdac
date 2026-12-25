@@ -116,6 +116,7 @@ void media_streaming(bool on) {
 // taken as complete shortly after its last field.
 static void on_settle(btstack_timer_source_t *t) {
     (void)t;
+    if (!strcmp(next.title, "Not Provided")) memset(next.title, 0, sizeof next.title);   // Android's word for nothing
     if (memcmp(&now, &next, sizeof now)) { now = next; publish_track(); art_next(); }
 }
 static void field(void) {
@@ -144,7 +145,7 @@ static void on_controller(uint8_t type, uint16_t ch, uint8_t *p, uint16_t n) {
         }
         case AVRCP_SUBEVENT_NOTIFICATION_PLAYBACK_STATUS_CHANGED:
             state = avrcp_subevent_notification_playback_status_changed_get_play_status(p);
-            want_status = true; pump();
+            want_info = want_status = true; pump();         // some players name the track only once they play
             break;
         case AVRCP_SUBEVENT_NOTIFICATION_TRACK_CHANGED:
         case AVRCP_SUBEVENT_NOTIFICATION_NOW_PLAYING_CONTENT_CHANGED:
