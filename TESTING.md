@@ -76,7 +76,7 @@ Identifiers and raw logs stay out of this file.
 - **Hypothesis:** as root, we can stop Apple's daemons, start the chip with `BlueTool`, drive
   it with BTstack over the UART kernel control, and give it back.
 - **Source:** BTstack's old iOS port.
-- **Probe:** `prbt probe` (read only) found both kernel controls, the address and 3,000,000 baud.
+- **Probe:** `5cdacd probe` (read only) found both kernel controls, the address and 3,000,000 baud.
 - **First run:** the control opened, HCI Reset got no reply, and after about 16 tries the write
   blocked. The blocked process also ignored SIGTERM; after SIGKILL the parent restored iOS's
   daemons as designed.

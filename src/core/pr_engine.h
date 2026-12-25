@@ -1,4 +1,4 @@
-// PocketReceiver playback engine: jitter buffer + clock-drift compensation.
+// lib5cdac playback engine: jitter buffer + clock-drift compensation.
 // Pure C, no Apple dependencies, so it can be tested on any host.
 //
 // One producer thread (network / Bluetooth) calls pr_engine_push().

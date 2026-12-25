@@ -1,4 +1,4 @@
-# PocketReceiver: instructions for agents
+# lib5cdac: instructions for agents
 
 Read ROADMAP.md for what is next and FINDINGS.md for what is proven.
 

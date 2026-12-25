@@ -1,4 +1,4 @@
-# PocketReceiver
+# lib5cdac
 
 Turns an old jailbroken iPhone into a wireless receiver for wired headphones.
 Target: iPhone 5c (A6, 32-bit), iOS 10.3.3.

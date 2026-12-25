@@ -14,7 +14,7 @@ Record every meaningful experiment, failure and fix here. Details go in TESTING.
 - Added an L16 decoder to AirFloat. SETUP still fails (E4).
 - Decision: Bluetooth first. The receiver must work away from Wi-Fi. AirPlay is parked and is
   only a fallback if Bluetooth proves impossible.
-- Wrote `prbt`, the Bluetooth daemon: kernel-control UART, chip hand-over with automatic
+- Wrote `5cdacd`, the Bluetooth daemon: kernel-control UART, chip hand-over with automatic
   restore, A2DP sink on BTstack. It compiles for armv7.
 - PCM server: live sources skip backpressure so the drift loop can follow their clock.
 - OpenSSH does not start under the Socket jailbreak; Dropbear does. Now USB only, keys only (E5).

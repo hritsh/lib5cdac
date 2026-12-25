@@ -45,7 +45,7 @@ static void end(void *ctx) {
     int e = pr_pcm_server_start(engine, PR_PCM_PORT, &cb);
     NSLog(@"PR pcm server port %d -> %d", PR_PCM_PORT, e);
 #ifdef PR_AIRPLAY
-    pr_airplay_start("PocketReceiver");
+    pr_airplay_start("lib5cdac");
 #endif
     self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
     UIViewController *vc = [UIViewController new];
@@ -62,7 +62,7 @@ static void end(void *ctx) {
 - (void)tick {
     if ([UIApplication sharedApplication].applicationState != UIApplicationStateActive) return;
     char b[512]; status_json(NULL, b, sizeof b);
-    self.label.text = [NSString stringWithFormat:@"POCKETRECEIVER\n\n%@",
+    self.label.text = [NSString stringWithFormat:@"LIB5CDAC\n\n%@",
         [[NSString stringWithUTF8String:b] stringByReplacingOccurrencesOfString:@"," withString:@"\n"]];
 }
 @end

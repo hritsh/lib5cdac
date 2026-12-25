@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send PCM to PocketReceiver and print its status lines.
+"""Send PCM to lib5cdac and print its status lines.
 
   pcm_send.py --tone 1000 --secs 20           test tone
   pcm_send.py song.wav                        16-bit stereo WAV

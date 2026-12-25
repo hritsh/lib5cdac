@@ -4,13 +4,13 @@ Needs an Apple silicon or Intel Mac with Xcode (tested: Xcode 27.3), `python3`, 
 `brew install ldid-procursus libimobiledevice`.
 
 ```sh
-scripts/setup-toolchain.sh   # iOS 10.3 SDK into ~/Developer/pocketreceiver-toolchain
+scripts/setup-toolchain.sh   # iOS 10.3 SDK into ~/Developer/lib5cdac-toolchain
 scripts/fetch-deps.sh        # pinned AirFloat and BTstack, plus our patches
 make test                    # engine tests, run on the Mac
-make ipa                     # build/PocketReceiver.ipa
+make ipa                     # build/lib5cdac.ipa
 make install                 # over USB
 make run                     # needs the 10.3 developer image mounted
-make bt                      # build/prbt, the Bluetooth daemon (non-commercial, see README)
+make bt                      # build/5cdacd, the Bluetooth daemon (non-commercial, see README)
 ```
 
 The phone needs a jailbreak that accepts ad-hoc signatures for installs (AppSync Unified).
@@ -29,4 +29,4 @@ Send audio over USB: run `scripts/device.sh tunnel`, then use `scripts/pcm_send.
 - `toolchain/stubs/` supplies symbols the current tools no longer resolve for armv7.
 - Do not define `NDEBUG` for AirFloat: some of its asserts have side effects.
 
-Remove everything: `scripts/device.sh uninstall io.github.hritsh.pocketreceiver`.
+Remove everything: `scripts/device.sh uninstall io.github.hritsh.lib5cdac`.

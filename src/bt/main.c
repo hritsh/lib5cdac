@@ -1,4 +1,4 @@
-// prbt: Bluetooth receiver daemon for iOS 10 (32-bit). Run as root.
+// 5cdacd: Bluetooth receiver daemon for iOS 10 (32-bit). Run as root.
 #include "bt_control.h"
 #include "bt_kctl.h"
 #include "bt_sink.h"
@@ -30,7 +30,7 @@ static int probe(void) {
 
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IOLBF, 0);
-    bt_sink_options o = { .name = "PocketReceiver", .uart = BT_KCTL_UART, .state_dir = "/var/mobile/Library/PocketReceiver" };
+    bt_sink_options o = { .name = "lib5cdac", .uart = BT_KCTL_UART, .state_dir = "/var/mobile/Library/lib5cdac" };
     uint32_t tool_baud = 0; bool own_address = false;
     const char *cmd = argc > 1 ? argv[1] : "";
     for (int i = 2; i < argc; i++) {
@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
     if (!strcmp(cmd, "probe")) return probe();
     if (!strcmp(cmd, "restore")) { bt_control_release(); return 0; }
     if (strcmp(cmd, "chip") && strcmp(cmd, "sink")) {
-        fprintf(stderr, "usage: prbt probe | chip | sink | restore\n"
+        fprintf(stderr, "usage: 5cdacd probe | chip | sink | restore\n"
             "  probe    look only, changes nothing\n  chip     start the chip, print its version, give it back\n"
             "  sink     receive audio until stopped\n  restore  restart iOS's Bluetooth daemons\n"
             "options: --log  --name N  --own-address  --baud N  --set-chip-baud N\n");

@@ -3,7 +3,7 @@
 # Modern ld treats the SDK's v2 .tbd files as *simulator* stubs because they list
 # i386/x86_64, so those archs are stripped from the local copy.
 set -euo pipefail
-TC="${PR_TOOLCHAIN:-$HOME/Developer/pocketreceiver-toolchain}"
+TC="${PR_TOOLCHAIN:-$HOME/Developer/lib5cdac-toolchain}"
 SDK="$TC/iPhoneOS10.3.sdk"
 command -v ldid >/dev/null || { echo "need ldid: brew install ldid-procursus" >&2; exit 1; }
 if [ ! -d "$SDK" ]; then
