@@ -23,6 +23,7 @@ static pthread_t pump_thread;
 static void (*on_received)(void), (*on_sent)(void);
 static uint8_t *rx; static uint16_t rx_left;
 static uint64_t rx_total, tx_total;
+static btstack_timer_source_t idle; static uint64_t idle_mark;
 
 void bt_uart_counters(uint64_t *in, uint64_t *out) { *in = rx_total; *out = tx_total; }
 
@@ -44,6 +45,24 @@ static void *pump(void *arg) {
     }
     shutdown(pump_fd, SHUT_WR);
     return NULL;
+}
+
+// The chip sleeps, and holds off our data, unless its wake line is asserted. The driver asserts
+// it for as long as this device is open. Let go after a few idle seconds so both can sleep.
+static void on_idle(btstack_timer_source_t *t) {
+    if (idle_mark == rx_total + tx_total) { if (wake >= 0) close(wake); wake = -1; return; }
+    idle_mark = rx_total + tx_total;
+    btstack_run_loop_set_timer(t, 3000); btstack_run_loop_add_timer(t);
+}
+static void wake_chip(void) {
+    if (wake >= 0) return;
+    wake = open("/dev/btwake", O_RDWR);
+    if (wake < 0) wake = open("/dev/btwake", O_RDONLY);
+    if (wake < 0) log_error("btwake: errno %d", errno); else usleep(20000);
+    idle_mark = rx_total + tx_total;
+    btstack_run_loop_remove_timer(&idle);
+    btstack_run_loop_set_timer_handler(&idle, on_idle);
+    btstack_run_loop_set_timer(&idle, 3000); btstack_run_loop_add_timer(&idle);
 }
 
 static void process(btstack_data_source_t *d, btstack_data_source_callback_type_t type) {
@@ -78,11 +97,7 @@ static int set_speed(uint32_t baud) {
 static int u_init(const btstack_uart_config_t *c) { config = c; return 0; }
 static int u_open(void) {
     int pair[2], big = 262144;
-    // The chip sleeps, and holds off our data, unless its wake line is asserted. The driver
-    // asserts it for as long as this device is open.
-    wake = open("/dev/btwake", O_RDWR);
-    if (wake < 0) wake = open("/dev/btwake", O_RDONLY);
-    if (wake < 0) log_error("btwake: errno %d", errno); else usleep(20000);
+    wake_chip();
     uart = bt_kctl_open(config->device_name);
     if (uart < 0) { log_error("open %s: %d", config->device_name, uart); return -1; }
     if (setsockopt(uart, SOL_SOCKET, SO_RCVBUF, &big, sizeof big)) log_info("uart rcvbuf stays default");
@@ -103,6 +118,7 @@ static int u_open(void) {
 }
 static int u_close(void) {
     btstack_run_loop_remove_data_source(&ds);
+    btstack_run_loop_remove_timer(&idle);
     shutdown(uart, SHUT_RDWR);
     shutdown(ds.source.fd, SHUT_RDWR);
     pthread_join(pump_thread, NULL);
@@ -121,6 +137,7 @@ static void u_receive(uint8_t *p, uint16_t n) {
 }
 static void u_send(const uint8_t *p, uint16_t n) {
     int stalls = 0;
+    wake_chip();
     while (n) {
         ssize_t w = send(uart, p, n, MSG_DONTWAIT);   // blocking here would also block shutdown
         if (w > 0) { p += w; n = (uint16_t)(n - w); tx_total += (uint64_t)w; stalls = 0; continue; }

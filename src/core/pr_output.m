@@ -19,7 +19,7 @@ int pr_output_start(pr_engine *engine, double rate) {
         NSError *err = nil;
         if (![s setCategory:AVAudioSessionCategoryPlayback error:&err]) NSLog(@"PR category: %@", err);
         [s setPreferredSampleRate:rate error:nil];
-        [s setPreferredIOBufferDuration:1024 / rate error:nil];
+        [s setPreferredIOBufferDuration:2048 / rate error:nil];
         if (![s setActive:YES error:&err]) { NSLog(@"PR activate: %@", err); return (int)err.code ?: -1; }
 
         AudioComponentDescription d = { kAudioUnitType_Output, kAudioUnitSubType_RemoteIO, kAudioUnitManufacturer_Apple, 0, 0 };
@@ -64,4 +64,16 @@ void pr_output_route(char *name, int len, double *hw, double *latency) {
         if (hw) *hw = s.sampleRate;
         if (latency) *latency = (s.outputLatency + s.IOBufferDuration) * 1000;
     }
+}
+
+void pr_output_watch(void (*event)(int)) {
+    NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
+    NSOperationQueue *q = [NSOperationQueue mainQueue];
+    [nc addObserverForName:AVAudioSessionInterruptionNotification object:nil queue:q usingBlock:^(NSNotification *n) {
+        event([n.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue] == AVAudioSessionInterruptionTypeBegan ? PR_OUTPUT_LOST : PR_OUTPUT_BACK);
+    }];
+    [nc addObserverForName:AVAudioSessionMediaServicesWereResetNotification object:nil queue:q usingBlock:^(NSNotification *n) { (void)n; event(PR_OUTPUT_BACK); }];
+    [nc addObserverForName:AVAudioSessionRouteChangeNotification object:nil queue:q usingBlock:^(NSNotification *n) {
+        if ([n.userInfo[AVAudioSessionRouteChangeReasonKey] unsignedIntegerValue] == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) event(PR_OUTPUT_UNPLUGGED);
+    }];
 }

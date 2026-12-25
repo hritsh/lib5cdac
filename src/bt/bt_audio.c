@@ -46,14 +46,25 @@ static void request(uint32_t rate) {
 void bt_audio_start(uint32_t rate) { request(rate); }
 void bt_audio_stop(void) { if (engine) request(0); }
 void bt_audio_push(const int16_t *s, uint32_t frames) { if (engine) pr_engine_push(engine, s, frames); }
-void bt_audio_status(char *line, int len) {
-    if (!engine) { snprintf(line, (size_t)len, "no audio"); return; }
-    pr_stats s; char route[48]; double hw = 0, ms = 0;
-    pr_engine_get_stats(engine, &s);
-    pr_output_route(route, sizeof route, &hw, &ms);
-    snprintf(line, (size_t)len, "%s, route %s at %.0f Hz, iOS volume %.0f%%, peak %d, buffered %u, underruns %u, dropped %llu, drift %d ppm",
-        s.playing ? "PLAYING" : "silent", route, hw, pr_output_volume() * 100, s.peak, (unsigned)s.buffered, (unsigned)s.underruns, s.frames_dropped, (int)s.drift_ppm);
+void bt_audio_peaks(int *l, int *r) {                      // 0..32767
+    pr_stats s = {0};
+    if (engine) pr_engine_get_stats(engine, &s);
+    *l = s.peak_l; *r = s.peak_r;
 }
+void bt_audio_status(char *json, int len) {
+    pr_stats s = {0}; char route[48] = ""; double hw = 0, ms = 0;
+    if (engine) { pr_engine_get_stats(engine, &s); pr_output_route(route, sizeof route, &hw, &ms); }
+    snprintf(json, (size_t)len, "\"route\":\"%s\",\"hw\":%.0f,\"sound\":%s,\"buffer_ms\":%.0f,\"under\":%u,\"dropped\":%llu,\"ppm\":%d",
+        route, hw, s.playing ? "true" : "false", (double)s.buffered / 44.1 + ms, (unsigned)s.underruns, s.frames_dropped, (int)s.drift_ppm);
+}
+// iOS took the output away (call, another app, media server restart) and gave it back, or the
+// headphones were unplugged.
+static void (*pause_source)(void);
+static void on_output(int event) {
+    if (event == PR_OUTPUT_LOST || event == PR_OUTPUT_UNPLUGGED) { if (wanted && pause_source) pause_source(); }
+    else if (event == PR_OUTPUT_BACK && wanted) request(wanted);
+}
+void bt_audio_watch(void (*pause)(void)) { pause_source = pause; pr_output_watch(on_output); }
 static double now(void) { struct timeval t; gettimeofday(&t, NULL); return (double)t.tv_sec + t.tv_usec / 1e6; }
 int bt_audio_tone(int seconds, double dbfs) {
     int16_t b[441 * 2]; double amp = 32767 * pow(10, dbfs / 20); uint64_t n = 0;
@@ -64,7 +75,7 @@ int bt_audio_tone(int seconds, double dbfs) {
         bt_audio_push(b, 441);
         // Pace by the clock: iOS stretches a daemon's short sleeps.
         while ((double)n / 44100 > now() - start) usleep(3000);
-        if (i % 100 == 99) { char l[256]; bt_audio_status(l, sizeof l); printf("%.1f s: %s\n", now() - start, l); }
+        if (i % 100 == 99) { char l[300]; bt_audio_status(l, sizeof l); printf("%.1f s: %s\n", now() - start, l); }
     }
     bt_audio_stop(); sleep(1);
     return 0;

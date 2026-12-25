@@ -1,4 +1,4 @@
-// A2DP sink + AVRCP on BTstack. The daemon plays the audio itself.
+// The Bluetooth stack: A2DP sink, decoding, status reports.
 #ifndef BT_SINK_H
 #define BT_SINK_H
 #include <stdbool.h>
@@ -6,8 +6,9 @@
 typedef struct {
     const char *name, *uart, *state_dir;
     uint32_t baud;
+    int control_fd;       // to the supervisor
     bool probe_only;      // start the chip, print its version, stop
     bool packet_log;
 } bt_sink_options;
-int bt_sink_run(const bt_sink_options *o);   // returns the exit code when the stack stops
+int bt_sink_run(const bt_sink_options *o);   // blocks; returns the exit code
 #endif

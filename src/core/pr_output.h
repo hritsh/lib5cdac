@@ -12,6 +12,8 @@ bool pr_output_running(void);
 float pr_output_volume(void);   // the phone's own volume, 0..1
 // Route such as "Headphones" or "Speaker", hardware rate, and total output latency.
 void pr_output_route(char *name, int name_len, double *hw_rate, double *latency_ms);
+enum { PR_OUTPUT_LOST, PR_OUTPUT_BACK, PR_OUTPUT_UNPLUGGED };
+void pr_output_watch(void (*event)(int));   // called on the main thread, which must run its run loop
 #ifdef __cplusplus
 }
 #endif
