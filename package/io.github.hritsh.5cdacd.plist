@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.github.hritsh.5cdacd</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/var/lib5cdac/5cdacd</string>
+		<string>serve</string>
+	</array>
+	<!-- Started when the app connects. Exits by itself when switched off. -->
+	<key>Sockets</key>
+	<dict>
+		<key>control</key>
+		<dict>
+			<key>SockPathName</key>
+			<string>/var/run/lib5cdac.sock</string>
+			<key>SockPathOwner</key>
+			<integer>501</integer>
+			<key>SockPathMode</key>
+			<integer>384</integer>
+		</dict>
+	</dict>
+	<!-- After a crash, start again to give Bluetooth back or carry on. -->
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>ExitTimeOut</key>
+	<integer>30</integer>
+</dict>
+</plist>

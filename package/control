@@ -1,0 +1,12 @@
+Package: io.github.hritsh.5cdacd
+Name: 5cdacd
+Version: @VERSION@
+Architecture: iphoneos-arm
+Section: Multimedia
+Maintainer: hritsh
+Author: hritsh
+Homepage: https://github.com/hritsh/lib5cdac
+Depends: firmware (>= 10.0), firmware (<< 11.0)
+Installed-Size: @SIZE@
+Description: Bluetooth receiver service for the lib5cdac app.
+ For 32-bit devices on iOS 10. While switched on, iOS's own Bluetooth is off.

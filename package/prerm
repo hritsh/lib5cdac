@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stops the receiver; it gives Bluetooth back to iOS before it exits.
+launchctl unload /Library/LaunchDaemons/io.github.hritsh.5cdacd.plist
+exit 0

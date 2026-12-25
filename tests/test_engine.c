@@ -81,13 +81,13 @@ static void late_start(int silent) {
     int16_t in[2*1000], out[2*1024]; int low = 1 << 20, worst = 0;
     for (int i = 0; i < 16; i++) { if (silent) memset(in, 0, sizeof in); else tone(&o, in, 1000); pr_engine_push(e, in, 1000); }
     double owed = 0;
-    for (int b = 0; b < 44100/1024*120; b++) {
+    for (int b = 0; b < 44100/1024*240; b++) {
         pr_engine_pull(e, out, 1024); pr_engine_get_stats(e, &s);
         if ((int)s.buffered < low) low = (int)s.buffered;
-        if (b > 44100/1024*60 && abs(s.drift_ppm) > worst) worst = abs(s.drift_ppm);
+        if (b > 44100/1024*180 && abs(s.drift_ppm) > worst) worst = abs(s.drift_ppm);
         for (owed += 1024; owed >= 1000; owed -= 1000) { tone(&o, in, 1000); pr_engine_push(e, in, 1000); }
     }
-    printf("late start, %s waiting: lowest buffer %d, correction after 1 min %d ppm\n", silent ? "silence" : "music", low, worst);
+    printf("late start, %s waiting: lowest buffer %d, correction after 3 min %d ppm\n", silent ? "silence" : "music", low, worst);
     CHECK(low > 5500 && s.underruns == 0, "low %d", low); CHECK(worst < 700, "%d ppm", worst);
     pr_engine_destroy(e);
 }

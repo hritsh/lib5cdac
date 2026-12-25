@@ -9,7 +9,7 @@
 #define RING_MASK   (RING_FRAMES - 1)
 #define TAPS        16                  // windowed-sinc length
 #define PHASES      256
-#define MAX_PPM     5000.0f             // 0.5 %: inaudible, far above real drift
+#define MAX_PPM     3000.0f             // 0.3 %: inaudible, far above real drift
 #define FADE_FRAMES 64
 
 struct pr_engine {

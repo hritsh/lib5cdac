@@ -1,4 +1,4 @@
-# lib5cdac. See BUILD.md. Targets: test app ipa install run probe
+# lib5cdac. See BUILD.md. Targets: test bt app deb install clean
 TC      ?= $(HOME)/Developer/lib5cdac-toolchain
 SDK     ?= $(TC)/iPhoneOS10.3.sdk
 MIN     ?= 10.0
@@ -10,15 +10,13 @@ LDFLAGS  = -target armv7-apple-ios$(MIN) -isysroot $(SDK) $(STUBS) -Wl,-w -Wl,-d
 CC       = xcrun clang
 B        = build
 APP      = $(B)/Payload/lib5cdac.app
-CORE     = src/core/pr_engine.c src/core/pr_pcm_server.c src/core/pr_output.m
-AF       = third_party/airfloat/libairfloat/libairfloat
-# log.c is replaced by pr_airplay.m; the OpenSSL and non-Apple files compile to nothing.
-AF_SRC   = $(filter-out $(AF)/log.c,$(wildcard $(AF)/*.c $(AF)/*.m)) src/core/pr_airplay.m
-AF_OBJ   = $(patsubst %,$(B)/af/%.o,$(notdir $(AF_SRC)))
-VPATH    = $(AF):src/core
+VERSION  = 0.2.1
+DEB      = $(B)/5cdacd_$(VERSION)_iphoneos-arm.deb
+IPA      = $(B)/lib5cdac.ipa
+ICONS    = 40 58 60 80 87 120 180
 
-.PHONY: all test app ipa install run bt clean
-all: test ipa
+.PHONY: all test app bt deb install clean
+all: test deb
 
 test: $(B)/test_engine
 	$(B)/test_engine
@@ -27,27 +25,31 @@ $(B)/test_engine: tests/test_engine.c src/core/pr_engine.c src/core/pr_eq.c src/
 	clang -O2 -Wall -Wextra $(filter %.c,$^) -o $@
 
 app: $(APP)/lib5cdac
-$(APP)/lib5cdac: src/app/main.m src/app/Info.plist src/app/app.entitlements $(CORE) $(AF_OBJ) $(wildcard src/core/*.h) Makefile
+$(APP)/lib5cdac: $(wildcard src/app/*) src/core/pr_eq.c src/core/pr_eq.h $(B)/preview Makefile
 	@mkdir -p $(APP)
-	$(CC) $(CFLAGS) -DPR_AIRPLAY -fobjc-arc src/app/main.m $(CORE) $(AF_OBJ) $(LDFLAGS) \
-	  -framework UIKit -framework Foundation -framework AVFoundation -framework AudioToolbox -framework Security -framework CFNetwork -framework CoreGraphics -o $@
+	@$(CC) $(CFLAGS) -fobjc-arc $(wildcard src/app/*.m) src/app/art.c src/core/pr_eq.c $(LDFLAGS) \
+	  -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -lgcc_s.1 -o $@
 	@test "$$(lipo -archs $@)" = armv7
 	python3 scripts/check_macho.py $@
-	cp src/app/Info.plist $(APP)/
-	python3 scripts/mkpng.py $(APP)/Default-568h@2x.png 640 1136 BFCCAB
+	sed 's/@VERSION@/$(VERSION)/' src/app/Info.plist > $(APP)/Info.plist
+	@for s in $(ICONS); do $(B)/preview icon $$s $(APP)/icon-$$s.png; done
+	@$(B)/preview launch $(APP)/Default-568h@2x.png
 	ldid -Ssrc/app/app.entitlements $@
+# Draws the icons on the Mac with the app's own drawing code.
+$(B)/preview: scripts/preview.m src/app/art.c src/app/art.h
+	@mkdir -p $(B)
+	clang -w -fobjc-arc -framework Foundation -framework CoreGraphics -framework ImageIO $(filter-out %.h,$^) -o $@
 
-$(B)/af/%.o: % Makefile
-	@mkdir -p $(B)/af
-	@$(CC) $(CFLAGS) -w -I$(AF) -include stddef.h -include assert.h -DALLOW_LOCALHOST -c $< -o $@
-
-ipa: app
-	cd $(B) && rm -f lib5cdac.ipa && zip -qr lib5cdac.ipa Payload
-
-install: ipa
-	scripts/device.sh install $(B)/lib5cdac.ipa
-run:
-	scripts/device.sh run $(BUNDLE)
+deb: $(DEB)
+$(DEB): $(B)/5cdacd $(wildcard package/*) scripts/mkdeb.py
+	python3 scripts/mkdeb.py $(VERSION) $@
+# The app is a normal user app, so it lives in /var. iOS does not register one linked from /Applications.
+$(IPA): $(APP)/lib5cdac
+	cd $(B) && zip -qr -FS lib5cdac.ipa Payload
+install: $(DEB) $(IPA)
+	scripts/phone.sh --put $(DEB) /var/root/5cdacd.deb
+	scripts/phone.sh 'dpkg -i /var/root/5cdacd.deb'
+	scripts/device.sh install $(IPA)
 
 # Bluetooth daemon. BTstack is free for non-commercial use only.
 BS       = third_party/btstack
