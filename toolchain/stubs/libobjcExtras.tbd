@@ -1,0 +1,9 @@
+--- !tapi-tbd-v3
+# Hand-written stub. armv7 struct-return dispatchers omitted by the 10.3 SDK .tbd.
+archs:           [ armv7, armv7s ]
+platform:        ios
+install-name:    '/usr/lib/libobjc.A.dylib'
+exports:
+  - archs:       [ armv7, armv7s ]
+    symbols:     [ _objc_msgSend_stret, _objc_msgSendSuper2_stret, _objc_msgSendSuper_stret ]
+...

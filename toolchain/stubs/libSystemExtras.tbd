@@ -1,0 +1,14 @@
+--- !tapi-tbd-v3
+# Hand-written stub. armv7 compiler helpers that libSystem re-exports on iOS 10 but
+# that the public 10.3 SDK .tbd omits. Verified present in the 14G60 shared cache.
+archs:           [ armv7, armv7s ]
+platform:        ios
+install-name:    '/usr/lib/libSystem.B.dylib'
+exports:
+  - archs:       [ armv7, armv7s ]
+    symbols:     [ ___divdi3, ___udivdi3, ___moddi3, ___umoddi3, ___divsi3,
+                   ___udivsi3, ___modsi3, ___umodsi3, ___muldi3, ___floatdidf,
+                   ___floatundidf, ___floatdisf, ___floatundisf, ___fixdfdi,
+                   ___fixsfdi, ___fixunsdfdi, ___fixunssfdi, ___udivmoddi4,
+                   ___udivmodsi4, ___divmodsi4 ]
+...
