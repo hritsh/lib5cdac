@@ -26,6 +26,13 @@ Read ROADMAP.md for what is next and FINDINGS.md for what is proven.
 - `k7vinilstorage/Ipod-Bt-Reciver` has no licence for its own code: use facts, copy nothing.
 - Private on GitHub until the files and full history are audited.
 
+## Layout
+
+- `src/bt/`: `5cdacd`. `serve` supervises, `stack` runs BTstack, one JSON line per event on
+  `/var/run/lib5cdac.sock`. `src/app/`: the app. `src/core/`: engine, EQ, audio output.
+- On the phone the service is in `/var/lib5cdac`; only its launchd plist is on `/`.
+- Screenshots can show device names and album art: keep them in `build/`.
+
 ## Code
 
 - C and Objective-C, no Swift. Build with `-marm`; see BUILD.md.

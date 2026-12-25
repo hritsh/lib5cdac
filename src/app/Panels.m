@@ -24,6 +24,7 @@ static UIViewController *top(void) { return UIApplication.sharedApplication.keyW
     [UIView animateWithDuration:0.28 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{ self.transform = CGAffineTransformIdentity; } completion:nil];
 }
 - (void)hide {
+    if (!_shown) return;
     _shown = NO;
     [UIView animateWithDuration:0.24 delay:0 options:UIViewAnimationOptionCurveEaseIn animations:^{ self.transform = CGAffineTransformMakeTranslation(0, 568); } completion:^(BOOL f) { if (!self->_shown) [self removeFromSuperview]; }];
 }
@@ -65,7 +66,7 @@ static UIViewController *top(void) { return UIApplication.sharedApplication.keyW
             }
         }).CGImage;
         caps = [NSMutableArray array];
-        UIImage *cap = Picture(CGSizeMake(32, 44), NO, ^(CGContextRef c, CGRect r) { art_fader(c, CGRectMake(4, 4, 24, 34)); });
+        UIImage *cap = Picture(CGSizeMake(44, 60), NO, ^(CGContextRef c, CGRect r) { art_fader(c, CGRectMake(10, 13, 24, 34)); });
         for (int i = 0; i < 10; i++) {
             UIImageView *v = [[UIImageView alloc] initWithImage:cap]; [self addSubview:v]; [caps addObject:v];
             UILabel *l = Text(CGRectMake(i * 29.2, TRAVEL + 28, 29.2, 14), @"HelveticaNeue-CondensedBold", 11, color(k), NSTextAlignmentCenter);
@@ -114,7 +115,7 @@ static UIViewController *top(void) { return UIApplication.sharedApplication.keyW
     power.latched = [Presets enabled]; [power setTitle:[Presets enabled] ? @"EQ ON" : @"EQ OFF" forState:UIControlStateNormal];
     pr_eq e = {0}; pr_eq_band b[10]; for (int i = 0; i < 10; i++) b[i] = (pr_eq_band){ EQBands[i], [[Presets gains][(NSUInteger)i] floatValue], 1.41f };
     pr_eq_set(&e, b, 10, 44100);
-    note.text = [Presets enabled] ? [NSString stringWithFormat:@"LEVEL %.0f dB", 20 * log10(e.pre) - 0.01] : @"BYPASS";
+    note.text = [Presets enabled] ? [NSString stringWithFormat:@"LEVEL %d dB", (int)lround(20 * log10(e.pre))] : @"BYPASS";
 }
 - (void)apply {
     [self refresh];
@@ -191,7 +192,7 @@ static UIViewController *top(void) { return UIApplication.sharedApplication.keyW
 - (void)tableView:(UITableView *)t commitEditingStyle:(UITableViewCellEditingStyle)e forRowAtIndexPath:(NSIndexPath *)p {
     [[Daemon shared] send:[@"forget " stringByAppendingString:[self list][(NSUInteger)p.row][@"a"]]];
 }
-- (void)hide { if ([self pairing]) [[Daemon shared] send:@"pair 0"]; [super hide]; }
+- (void)hide { if (self.shown && [self pairing]) [[Daemon shared] send:@"pair 0"]; [super hide]; }
 @end
 
 // ---- "someone wants to pair" ----

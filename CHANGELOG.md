@@ -26,3 +26,13 @@ Record every meaningful experiment, failure and fix here. Details go in TESTING.
   tone and a microphone (E7).
 - **Bluetooth music plays from a Galaxy Z Flip 6 through the 5c's headphone jack (E7).**
 - Project renamed from PocketReceiver to lib5cdac. The daemon is now `5cdacd`.
+- 10-band EQ that lowers the level to make room for boosts. Steadier drift correction.
+- `5cdacd` now starts on demand, has an on/off switch, gives Bluetooth back after a crash, and
+  restarts (E8). One early restart test failed without explanation.
+- Pairing only on request, approved on the phone. The device is called "iPhone 5c DAC" (E9).
+- Track info, cover art, playback controls and iOS media controls (E9).
+- New cassette deck app with EQ presets, meters and a source list. The old test app is gone (E10).
+- Package 0.2.1: service as a .deb, app as an .ipa. The app could not be linked into
+  `/Applications` (E10).
+- Battery: the chip may sleep when idle, audio output rests after 5 s of silence, and the app
+  disconnects off screen. The effect on battery life is not measured.

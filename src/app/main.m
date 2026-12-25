@@ -11,7 +11,7 @@ static UIColor *color(rgb c, CGFloat a) { return [UIColor colorWithRed:c.r green
 #define HUB_L (CX + 88)
 #define HUB_R (CX + 188)
 
-@interface Deck : UIViewController - (void)wake; - (void)sleep; @end
+@interface Deck : UIViewController - (void)wake; - (void)sleep; - (void)open:(BOOL)equaliser; @end
 @implementation Deck {
     UIView *root; Toggle *power; UIImageView *led; UIImage *ledOn, *ledOff;
     UILabel *status, *detail, *corner, *title, *artist; Digits *time;
@@ -101,6 +101,7 @@ static UIColor *color(rgb c, CGFloat a) { return [UIColor colorWithRed:c.r green
 }
 - (void)nextShell { [Shell next]; [self build]; }
 - (void)open:(BOOL)equaliser {
+    [eq hide]; [sources hide];
     if (equaliser) { if (!eq) eq = [EQDrawer new]; [eq show:root]; } else { if (!sources) sources = [SourceDrawer new]; [sources show:root]; }
 }
 - (void)switched { [[Daemon shared] send:power.on ? [NSString stringWithFormat:@"%@\non", [Presets command]] : @"off"]; if (![Daemon shared].reachable) power.on = NO; }
@@ -202,6 +203,10 @@ static UIColor *color(rgb c, CGFloat a) { return [UIColor colorWithRed:c.r green
     self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
     self.window.rootViewController = deck = [Deck new];
     [self.window makeKeyAndVisible];
+    return YES;
+}
+- (BOOL)application:(UIApplication *)a openURL:(NSURL *)u options:(NSDictionary *)o {      // lib5cdac:eq, lib5cdac:sources
+    if ([u.resourceSpecifier isEqual:@"eq"] || [u.resourceSpecifier isEqual:@"sources"]) [deck open:[u.resourceSpecifier isEqual:@"eq"]];
     return YES;
 }
 - (void)applicationDidBecomeActive:(UIApplication *)a { [deck wake]; }

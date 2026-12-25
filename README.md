@@ -1,29 +1,49 @@
 # lib5cdac
 
-Turns an old jailbroken iPhone into a wireless receiver for wired headphones.
-Target: iPhone 5c (A6, 32-bit), iOS 10.3.3.
+Turns an old jailbroken iPhone into a Bluetooth receiver for wired headphones, with a cassette
+deck on the screen. Target: iPhone 5c (A6, 32-bit), iOS 10.3.3.
 
-**Status: Bluetooth audio works on the iPhone 5c, through the headphone jack. It is a working
-prototype: you start it from a computer over USB, and there is no on-phone control yet.**
+**Status: works on the iPhone 5c.** Your phone or computer sees it as "iPhone 5c DAC". Tested
+with a Galaxy Z Flip 6 and a Mac, in short sessions only.
 
-| Input | State on the iPhone 5c |
-|---|---|
-| PCM from a computer over USB | Plays through the speaker, no underruns in a short test |
-| AirPlay 1 over Wi-Fi | Phone is discoverable; playback does not work yet |
-| Bluetooth A2DP (SBC 44.1 kHz) | **Works** with a Galaxy Z Flip 6: speaker and headphones, no lost packets in a short test |
+- Receives Bluetooth A2DP (SBC, 44.1 kHz) and plays it through the headphone jack or speaker
+- Power switch in the app; nothing runs while it is off
+- New devices can pair only after you tap PAIR NEW, and only if you allow them on the phone
+- Reconnects to known devices by itself
+- Track name, artist, position and cover art, when the source sends them
+- Previous, play, pause and next in the app. It also registers for iOS's media controls, so the
+  lock screen and an EarPods button should work (the physical button is not tested yet)
+- 10-band EQ with presets you can save, plus curves for Koss Porta Pro and EarPods
+- Level meters, codec, bitrate and battery display
 
-Long sessions, locked-screen playback and other source devices are untested. While it runs,
-iOS's own Bluetooth is off; it returns when the receiver stops or the phone reboots.
+While it is on, iOS's own Bluetooth is off. It comes back when you switch off, and after a crash
+or a reboot.
 
-- [BUILD.md](BUILD.md): build and install
+Not tested: long sessions, playback with the screen locked, range, delay, battery life.
+
+## Use
+
+1. Open lib5cdac and turn on the power switch.
+2. Tap SOURCES / PAIR, then PAIR NEW. The phone is visible for two minutes.
+3. Choose "iPhone 5c DAC" on your other device, check that the codes match, and tap ALLOW.
+
+## Install and remove
+
+There is no public package yet. [BUILD.md](BUILD.md) explains how to build and install both
+parts, a small service and the app, and how to remove them.
+
+## More
+
 - [RESEARCH.md](RESEARCH.md): how each route could work, with sources
 - [FINDINGS.md](FINDINGS.md): what is proven, untested or disproven
 - [TESTING.md](TESTING.md): experiment log
-- [ROADMAP.md](ROADMAP.md): done, blocked, next
+- [ROADMAP.md](ROADMAP.md): done and next
 - [CHANGELOG.md](CHANGELOG.md): history
 
 ## Licence
 
-Our code is MIT. Dependencies are fetched at build time and keep their own licences:
-AirFloat is BSD-2-Clause; BTstack is free for **non-commercial use only**, so a build that
-includes it is too. No Apple binaries or SDK files are in this repository.
+Our code is MIT. Dependencies are fetched at build time and keep their own licences. **BTstack is
+free for non-commercial use only, so a built receiver is too.** The Porta Pro and EarPods curves
+come from [AutoEq](https://github.com/jaakkopasanen/AutoEq) by Jaakko Pasanen (MIT), based on
+measurements by oratory1990 and Rtings. No Apple binaries, artwork or SDK files are in this
+repository.

@@ -55,7 +55,7 @@ void bt_audio_status(char *json, int len) {
     pr_stats s = {0}; char route[48] = ""; double hw = 0, ms = 0;
     if (engine) { pr_engine_get_stats(engine, &s); pr_output_route(route, sizeof route, &hw, &ms); }
     snprintf(json, (size_t)len, "\"route\":\"%s\",\"hw\":%.0f,\"sound\":%s,\"buffer_ms\":%.0f,\"under\":%u,\"dropped\":%llu,\"ppm\":%d",
-        route, hw, s.playing ? "true" : "false", (double)s.buffered / 44.1 + ms, (unsigned)s.underruns, s.frames_dropped, (int)s.drift_ppm);
+        route, hw, s.playing && wanted ? "true" : "false", wanted ? (double)s.buffered / 44.1 + ms : 0, (unsigned)s.underruns, s.frames_dropped, (int)s.drift_ppm);
 }
 // iOS took the output away (call, another app, media server restart) and gave it back, or the
 // headphones were unplugged.

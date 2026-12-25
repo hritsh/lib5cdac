@@ -19,6 +19,12 @@ Experiment numbers refer to [TESTING.md](TESTING.md).
   streams SBC 44.1 kHz, heard through the speaker and the headphone jack with no lost
   packets in a short test (E7).
 - A root daemon can play through the 5c's speaker without any app (E7).
+- launchd can start our service from `/var` on demand, and iOS's Bluetooth daemons come back
+  when it is switched off or killed (E8).
+- Pairing can be approved or refused on the phone's screen (E9).
+- The Flip sends track info and 200 x 200 cover art over Bluetooth, and obeys playback commands
+  from the 5c, including iOS's own toggle command (E9).
+- iOS 10 does not register an app that is a link, or whose executable is one (E10).
 - OpenSSH does not start under the Socket jailbreak; Dropbear does (E5).
 - The live IORegistry shows the Bluetooth serial client at 3 Mbaud (E0).
 
@@ -35,6 +41,9 @@ Experiment numbers refer to [TESTING.md](TESTING.md).
 
 - `pr_engine` handles clock drift: correct in simulation up to 300 ppm, not yet measured
   against a real independent clock.
+
+- An EarPods button press: the iOS command it should send works, but nobody has pressed one (E9).
+- Low idle power: the code lets the chip sleep; the drain is not measured.
 
 ## Speculative
 

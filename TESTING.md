@@ -111,6 +111,50 @@ Identifiers and raw logs stay out of this file.
   about 4800 ppm and the buffer dips to 3600 of 8192 frames. Needs tuning before long runs.
 - **Not covered:** long sessions, locked screen, latency, other sources, range.
 
+## E8 — A service that starts on demand (2026-12-25, done)
+
+- **Hypothesis:** launchd can start `5cdacd` when the app connects, and iOS always gets its
+  Bluetooth back, even after a crash.
+- **Method:** a launchd job with a unix socket. A supervisor runs the Bluetooth code in a child
+  process and reloads iOS's daemons whenever that child ends. Processes were killed on purpose.
+- **Actual:** launchd runs our binary from `/var`. Turning on and off works; about 10 s after
+  off, nothing of ours is running and `BTServer` and `BlueTool` are. Killing both of our
+  processes also gave Bluetooth back.
+- **Crash restart:** killing only the Bluetooth process restarted it in about 6 s, in four of
+  five launchd runs. The first run stayed off with an error instead. Not explained; it may have
+  used up its retries, which are limited on purpose.
+- **Not checked:** that iOS's own Bluetooth pairs and connects afterwards; a phone reboot.
+
+## E9 — Pairing, track info and media controls (2026-12-25, done)
+
+- **Pairing:** a Mac asked to pair. The app showed the six-digit code. Refusing gave the Mac an
+  error; allowing paired it and it streamed. It was unpaired again on both sides.
+- **Reconnect:** the Flip reconnected by itself after the receiver was turned on.
+- **Track info and cover art:** both arrive from the Flip. Covers are 200 x 200 JPEG, about 15 KB.
+  BTstack's "track info complete" event never came because its list size is off by one, so we
+  wait 60 ms after the last field instead.
+- **Controls:** play, pause and next work from the app's service. iOS's toggle command, the one
+  an EarPods button should send, paused and resumed the Flip. **No physical EarPods press yet.**
+- **Errors fixed:** the MediaRemote handler needs a running main run loop and must return a
+  retained array, or the process crashes.
+- **Drift:** small with the Flip. With the Mac it reached the 3000 ppm limit at the start, with
+  about 311 ms buffered. Not followed further.
+
+## E10 — App and package (2026-12-25, done)
+
+- **Attempt 1:** app stored in `/var` and linked from `/Applications`. iOS did not register it,
+  nor an app whose executable is a link.
+- **Attempt 2, works:** the app is a normal .ipa; the .deb holds the service. Only its launchd
+  plist is on `/`.
+- **Checked on the phone:** deck, meters, EQ and pairing screens, by screenshot. An EQ setting
+  was accepted by the service. **Its sound was not judged by ear.**
+- **Uninstall:** `dpkg -r` removed the service, plist and launchd job.
+- **CPU while playing with the app open:** Bluetooth process 4 to 5%, `mediaserverd` 1 to 2%, app
+  about 1%, `backboardd` (screen drawing) about 8%. Memory: 3.7 MB plus 2.4 MB for the service.
+  With the app off screen it disconnects from the service; CPU was not measured in that state.
+- **Not covered:** battery life, saving and deleting presets by touch, unplugging headphones,
+  phone calls or alarms during playback.
+
 ## Host tests
 
 `make test`: all pass. Ten simulated minutes at ±300 ppm clock error with no underruns;
