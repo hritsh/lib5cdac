@@ -13,6 +13,9 @@ Experiment numbers refer to [TESTING.md](TESTING.md).
   endpoints (E1).
 - The app is discoverable as an AirPlay 1 receiver from a Mac. **Playback does not work yet**;
   the session stops at SETUP (E4).
+- **Our own code can run the 5c's Bluetooth chip** and hand it back to iOS (E6). `/dev/btwake`
+  must stay open, or the chip sleeps and ignores commands.
+- OpenSSH does not start under the Socket jailbreak; Dropbear does (E5).
 - The live IORegistry shows the Bluetooth serial client at 3 Mbaud (E0).
 
 ## Verified from source code or binaries
@@ -26,9 +29,8 @@ Experiment numbers refer to [TESTING.md](TESTING.md).
 
 ## Strongly supported but untested
 
-- A daemon can take the Bluetooth chip from Apple's stack and run BTstack's A2DP sink on
-  the 5c. Every link in the chain is documented or seen in the binaries, but **no one has
-  shown it working on this phone, and neither have we.**
+- BTstack's A2DP sink will receive audio on the 5c. The chip runs under BTstack (E6), but
+  **no pairing or audio has been tried yet.**
 - `pr_engine` handles clock drift: correct in simulation up to 300 ppm, not yet measured
   against a real independent clock.
 - Headphone jack output: iOS routes to it automatically, but no plug was inserted yet.
@@ -48,5 +50,4 @@ Experiment numbers refer to [TESTING.md](TESTING.md).
 
 ## Blocked
 
-- Anything that needs root, including all Bluetooth work, needs a root shell on the phone.
-  There is no SSH server on it yet. See [ROADMAP.md](ROADMAP.md).
+- Nothing at the moment.

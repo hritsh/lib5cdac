@@ -53,7 +53,7 @@ Identifiers and raw logs stay out of this file.
 - **Parked:** Bluetooth comes first (see ROADMAP.md). To resume, find out whether the app
   crashes or deadlocks in SETUP.
 
-## E5 — Root shell (2026-12-25, open)
+## E5 — Root shell (2026-12-25, done)
 
 - **Hypothesis:** Saurik's OpenSSH 6.7p1-13 gives a root shell over USB.
 - **Method:** the owner installed it with Zebra; connected through `iproxy`.
@@ -65,6 +65,27 @@ Identifiers and raw logs stay out of this file.
 - **Next:** LukeZGD's Dropbear 1.0.3 (contains armv7; SHA-256 matches its repo manifest). Its
   description says Wi-Fi access is off, but its launchd plist listens on every interface.
   Keep Wi-Fi off until it is bound to localhost and passwords are changed.
+- **Result:** Dropbear works. Afterwards: bound to 127.0.0.1 (USB only), key login only,
+  both default passwords changed. Password login was checked and is refused. The original
+  plist is kept in `/var/root/dropbear.plist.orig`.
+- **Space:** `/` now has 38 MB free, of which `df` reports 11 MB as available. Add nothing
+  more there without checking.
+
+## E6 — Run the Bluetooth chip with our own code (2026-12-25, done)
+
+- **Hypothesis:** as root, we can stop Apple's daemons, start the chip with `BlueTool`, drive
+  it with BTstack over the UART kernel control, and give it back.
+- **Source:** BTstack's old iOS port.
+- **Probe:** `prbt probe` (read only) found both kernel controls, the address and 3,000,000 baud.
+- **First run:** the control opened, HCI Reset got no reply, and after about 16 tries the write
+  blocked. The blocked process also ignored SIGTERM; after SIGKILL the parent restored iOS's
+  daemons as designed.
+- **Cause:** the chip was asleep. The old port holds `/dev/btwake` open while it sends; ours
+  did not. Writes are now non-blocking too, and the parent force-stops after 6 s.
+- **Second run:** full HCI start in 0.19 s. HCI 7 (Bluetooth 4.0), LMP subversion 0x2203,
+  Broadcom, ACL buffers 8 x 1021 bytes. `BTServer` and `BlueTool` were running again after.
+- **Not checked:** that iOS's own Bluetooth still pairs and connects afterwards.
+- **Next:** E7, receive audio.
 
 ## Host tests
 

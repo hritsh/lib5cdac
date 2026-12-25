@@ -15,6 +15,8 @@ Record every meaningful experiment, failure and fix here. Details go in TESTING.
 - Decision: Bluetooth first. The receiver must work away from Wi-Fi. AirPlay is parked and is
   only a fallback if Bluetooth proves impossible.
 - Wrote `prbt`, the Bluetooth daemon: kernel-control UART, chip hand-over with automatic
-  restore, A2DP sink on BTstack. It compiles for armv7; **it has not run on the phone yet**.
+  restore, A2DP sink on BTstack. It compiles for armv7.
 - PCM server: live sources skip backpressure so the drift loop can follow their clock.
-- OpenSSH does not start under the Socket jailbreak; trying Dropbear (E5).
+- OpenSSH does not start under the Socket jailbreak; Dropbear does. Now USB only, keys only (E5).
+- **First hardware success for Bluetooth:** the chip runs under our code and returns to iOS.
+  It needed `/dev/btwake` held open (E6).

@@ -8,7 +8,9 @@
 #include "btstack_debug.h"
 #include "btstack_run_loop.h"
 #include <errno.h>
+#include <fcntl.h>
 #include <pthread.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -16,7 +18,7 @@
 
 static const btstack_uart_config_t *config;
 static btstack_data_source_t ds;
-static int uart = -1, pump_fd = -1;
+static int uart = -1, pump_fd = -1, wake = -1;
 static pthread_t pump_thread;
 static void (*on_received)(void), (*on_sent)(void);
 static uint8_t *rx; static uint16_t rx_left;
@@ -76,6 +78,11 @@ static int set_speed(uint32_t baud) {
 static int u_init(const btstack_uart_config_t *c) { config = c; return 0; }
 static int u_open(void) {
     int pair[2], big = 262144;
+    // The chip sleeps, and holds off our data, unless its wake line is asserted. The driver
+    // asserts it for as long as this device is open.
+    wake = open("/dev/btwake", O_RDWR);
+    if (wake < 0) wake = open("/dev/btwake", O_RDONLY);
+    if (wake < 0) log_error("btwake: errno %d", errno); else usleep(20000);
     uart = bt_kctl_open(config->device_name);
     if (uart < 0) { log_error("open %s: %d", config->device_name, uart); return -1; }
     if (setsockopt(uart, SOL_SOCKET, SO_RCVBUF, &big, sizeof big)) log_info("uart rcvbuf stays default");
@@ -100,7 +107,8 @@ static int u_close(void) {
     shutdown(ds.source.fd, SHUT_RDWR);
     pthread_join(pump_thread, NULL);
     close(uart); close(ds.source.fd); close(pump_fd);
-    uart = pump_fd = -1; rx_left = 0;
+    if (wake >= 0) close(wake);
+    uart = pump_fd = wake = -1; rx_left = 0;
     return 0;
 }
 static void u_set_received(void (*h)(void)) { on_received = h; }
@@ -114,10 +122,10 @@ static void u_receive(uint8_t *p, uint16_t n) {
 static void u_send(const uint8_t *p, uint16_t n) {
     int stalls = 0;
     while (n) {
-        ssize_t w = write(uart, p, n);
+        ssize_t w = send(uart, p, n, MSG_DONTWAIT);   // blocking here would also block shutdown
         if (w > 0) { p += w; n = (uint16_t)(n - w); tx_total += (uint64_t)w; stalls = 0; continue; }
         if (errno == EINTR) continue;
-        if ((errno != ENOBUFS && errno != EAGAIN) || ++stalls > 400) { log_error("uart write: errno %d", errno); exit(3); }
+        if ((errno != ENOBUFS && errno != EAGAIN) || ++stalls > 400) { log_error("uart write: errno %d", errno); printf("chip is not accepting data (errno %d)\n", errno); fflush(NULL); _exit(3); }
         usleep(5000);
     }
     btstack_run_loop_enable_data_source_callbacks(&ds, DATA_SOURCE_CALLBACK_WRITE);

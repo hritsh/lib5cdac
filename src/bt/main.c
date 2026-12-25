@@ -72,7 +72,8 @@ int main(int argc, char **argv) {
         if (p < 0) code = errno;
         else {
             if (stopping) kill(p, SIGTERM);
-            while (waitpid(p, &st, 0) < 0 && errno == EINTR) {}
+            for (int late = 0; waitpid(p, &st, WNOHANG) == 0; usleep(100000))
+                if (stopping && ++late == 60) kill(p, SIGKILL);     // 6 s to stop cleanly
             code = WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st);
         }
     }

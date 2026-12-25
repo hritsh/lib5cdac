@@ -29,7 +29,7 @@ static int run(char *const argv[], const char *input, int secs) {
     posix_spawn_file_actions_adddup2(&fa, in[0], 0);
     posix_spawn_file_actions_adddup2(&fa, 1, 2);
     posix_spawn_file_actions_addclose(&fa, in[0]);
-    printf("$ %s %s\n", argv[0], argv[1] ? argv[1] : ""); fflush(stdout);
+    printf("$"); for (int i = 0; argv[i]; i++) printf(" %s", argv[i]); printf("\n"); fflush(stdout);
     int e = posix_spawn(&pid, argv[0], &fa, NULL, argv, environ);
     posix_spawn_file_actions_destroy(&fa);
     close(in[0]);
