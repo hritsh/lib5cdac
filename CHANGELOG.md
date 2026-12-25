@@ -36,3 +36,6 @@ Record every meaningful experiment, failure and fix here. Details go in TESTING.
   `/Applications` (E10).
 - Battery: the chip may sleep when idle, audio output rests after 5 s of silence, and the app
   disconnects off screen. The effect on battery life is not measured.
+- README with screenshots, and NOTICE.md for third-party licences.
+- Audited all files and the full history: no credentials, addresses, logs or Apple files found.
+  The repository is public.

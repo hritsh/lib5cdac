@@ -24,14 +24,15 @@ Read ROADMAP.md for what is next and FINDINGS.md for what is proven.
 - No device identifiers, addresses, logs, keys, Apple files or closed packages. Local values
   go in `private/`, dependencies in `third_party/`, output in `build/`; all are ignored.
 - `k7vinilstorage/Ipod-Bt-Reciver` has no licence for its own code: use facts, copy nothing.
-- Private on GitHub until the files and full history are audited.
+- The repository is public. Check every commit for the items above before pushing.
 
 ## Layout
 
 - `src/bt/`: `5cdacd`. `serve` supervises, `stack` runs BTstack, one JSON line per event on
   `/var/run/lib5cdac.sock`. `src/app/`: the app. `src/core/`: engine, EQ, audio output.
 - On the phone the service is in `/var/lib5cdac`; only its launchd plist is on `/`.
-- Screenshots can show device names and album art: keep them in `build/`.
+- README screenshots are in `docs/images/` and were approved by the owner. New ones can show
+  device names: keep them in `build/` until the owner agrees.
 
 ## Code
 
