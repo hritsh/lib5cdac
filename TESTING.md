@@ -47,8 +47,11 @@ Identifiers and raw logs stay out of this file.
   answered `CSeq: 0`; patched. Now ANNOUNCE succeeds and SETUP gets no reply. No sound.
 - **Evidence so far:** no crash report from the failure. pyatv announces `L16/44100/2`,
   not Apple Lossless.
-- **Suspected, not confirmed:** the library has no decoder for L16.
-- **Next:** trace codec setup; test with macOS's own AirPlay sender.
+- **Second attempt:** the library had no L16 decoder, so I added one, plus a 415 reply for
+  unsupported codecs. SETUP still gets no reply and there is still no sound, so the missing
+  decoder was not the only cause.
+- **Parked:** Bluetooth comes first (see ROADMAP.md). To resume, find out whether the app
+  crashes or deadlocks in SETUP.
 
 ## Host tests
 

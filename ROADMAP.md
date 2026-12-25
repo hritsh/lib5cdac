@@ -8,16 +8,22 @@
 
 ## Next, in order
 
-1. AirPlay: find why SETUP gets no reply, then play from a real Mac.
-2. Jack output with headphones plugged in; one hour locked; disconnect and reconnect.
-3. Bluetooth, read-only: a root probe that opens the UART control and closes it.
-4. Bluetooth: bring up the chip with `BlueTool`, read its address, hand it back to iOS.
-5. Bluetooth: BTstack A2DP sink feeding the engine.
+Bluetooth is the goal: the receiver must work without Wi-Fi.
+
+1. Root shell on the phone.
+2. Read-only probe: open the Bluetooth UART control as root, then close it.
+3. Bring up the chip with `BlueTool`, read its address, hand it back to iOS.
+4. BTstack A2DP sink feeding the engine. Pair, connect, hear audio.
+5. Jack output with headphones; one hour locked; disconnect and reconnect.
 6. AVRCP, EarPods buttons, battery and codec status, EQ.
-7. Original cassette-style UI. Only after a wireless input works reliably.
+7. Original cassette-style UI. Only after Bluetooth audio works reliably.
+
+## Parked
+
+- AirPlay (E4): stalls at SETUP. Fallback only if Bluetooth proves impossible.
 
 ## Blocked
 
-- Steps 3–5 need a root shell. The phone has no SSH server. Installing OpenSSH uses space on
-  `/` (about 53 MB free), so it needs the owner's go-ahead, and default passwords must change.
-- Step 2 needs someone to plug in headphones.
+- Steps 2 onward need root. The phone has no SSH server. Installing OpenSSH uses space on `/`
+  (about 53 MB free), and the default passwords must change straight away.
+- Step 5 needs someone to plug in headphones.
