@@ -11,6 +11,8 @@ Experiment numbers refer to [TESTING.md](TESTING.md).
 - Installing and launching needs no root, no SSH and no space on `/` (E2).
 - The 5c supports Interdevice Audio, but its host-to-phone audio interface has no
   endpoints (E1).
+- The app is discoverable as an AirPlay 1 receiver from a Mac. **Playback does not work yet**;
+  the session stops at SETUP (E4).
 - The live IORegistry shows the Bluetooth serial client at 3 Mbaud (E0).
 
 ## Verified from source code or binaries
