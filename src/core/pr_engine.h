@@ -19,7 +19,7 @@ typedef struct {
     uint32_t underruns;       // times playback ran dry
     uint32_t buffered;        // frames waiting now
     int32_t  drift_ppm;       // current rate correction (+ = source runs fast)
-    int16_t  peak;            // output peak, decaying (~0.3 s)
+    int16_t  peak, peak_l, peak_r;   // output peaks, decaying (~0.3 s)
     bool     playing;         // false while pre-filling
 } pr_stats;
 

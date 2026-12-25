@@ -1,5 +1,6 @@
 // Host tests for the playback engine: drift, jitter, underrun, flush, fidelity.
 #include "../src/core/pr_engine.h"
+#include "../src/core/pr_eq.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -74,7 +75,50 @@ static void underrun_and_flush(void) {
     pr_engine_destroy(e);
 }
 
+// Audio waiting when output starts: silence is skipped, music is not, and the level settles smoothly.
+static void late_start(int silent) {
+    pr_engine *e = pr_engine_create(8192); pr_stats s; osc o = {0, 0.1};
+    int16_t in[2*1000], out[2*1024]; int low = 1 << 20, worst = 0;
+    for (int i = 0; i < 16; i++) { if (silent) memset(in, 0, sizeof in); else tone(&o, in, 1000); pr_engine_push(e, in, 1000); }
+    double owed = 0;
+    for (int b = 0; b < 44100/1024*120; b++) {
+        pr_engine_pull(e, out, 1024); pr_engine_get_stats(e, &s);
+        if ((int)s.buffered < low) low = (int)s.buffered;
+        if (b > 44100/1024*60 && abs(s.drift_ppm) > worst) worst = abs(s.drift_ppm);
+        for (owed += 1024; owed >= 1000; owed -= 1000) { tone(&o, in, 1000); pr_engine_push(e, in, 1000); }
+    }
+    printf("late start, %s waiting: lowest buffer %d, correction after 1 min %d ppm\n", silent ? "silence" : "music", low, worst);
+    CHECK(low > 5500 && s.underruns == 0, "low %d", low); CHECK(worst < 700, "%d ppm", worst);
+    pr_engine_destroy(e);
+}
+
+static double eq_gain_db(pr_eq *q, double hz) {
+    osc o = {0, 2*M_PI*hz/44100}; double in2 = 0, out2 = 0;
+    static int16_t in[2*44100], out[2*44100]; tone(&o, in, 44100);
+    for (int i = 0; i < 44100; i += 128) { int n = 44100 - i < 128 ? 44100 - i : 128; pr_eq_run(q, in + 2*i, 2, n, 1, out + 2*i); }
+    for (int i = 22050; i < 44100; i++) { in2 += (double)in[2*i]*in[2*i]; out2 += (double)out[2*i+1]*out[2*i+1]; }
+    return 10*log10(out2/in2);
+}
+static void eq(void) {
+    pr_eq q = {0}; pr_eq_band b[] = {{62, 6, 1.41f}, {250, 0, 1.41f}, {1000, -9, 1.41f}, {8000, 4, 1.41f}, {16000, 12, 1.41f}};
+    pr_eq_set(&q, b, 5, 44100);
+    CHECK(q.n == 4, "flat band must cost nothing (%d)", q.n);
+    double top = -99;
+    for (double f = 20; f < 20000; f *= 1.01) { double d = pr_eq_response_db(&q, f, 44100); if (d > top) top = d; }
+    CHECK(top < 0.01 && top > -0.1, "headroom: peak %.2f dB", top);
+    for (double f = 62; f < 17000; f *= 2.3) {
+        double want = pr_eq_response_db(&q, f, 44100), got = eq_gain_db(&q, f);
+        CHECK(fabs(want - got) < 0.1, "%.0f Hz: want %.2f got %.2f", f, want, got);
+    }
+    int16_t loud[512], out[512]; for (int i = 0; i < 512; i++) loud[i] = (i / 2) % 50 < 25 ? 32767 : -32768;
+    pr_eq_set(&q, NULL, 0, 44100); pr_eq_run(&q, loud, 2, 256, 1, out); CHECK(!memcmp(loud, out, sizeof out), "flat is bit exact");
+    int16_t mono[2] = {1000, -1000}; pr_eq_run(&q, mono, 1, 2, 0.5f, out); CHECK(out[0] == 500 && out[1] == 500 && out[2] == -500, "mono");
+    b[0].db = NAN; b[1].db = 900; b[2].hz = -5; pr_eq_set(&q, b, 3, 44100); CHECK(q.n == 0, "bad input ignored");
+    puts("eq: done");
+}
+
 int main(void) {
+    late_start(1); late_start(0); eq();
     drift(0); drift(50); drift(-50); drift(300); drift(-300);
     fidelity(1000, -80); fidelity(10000, -80);
     underrun_and_flush();

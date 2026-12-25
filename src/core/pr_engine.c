@@ -31,7 +31,7 @@ struct pr_engine {
 
     atomic_uint_fast64_t in, out, dropped;
     atomic_uint underruns;
-    atomic_int  ppm, peak;
+    atomic_int  ppm, peak[2];
     atomic_bool playing_pub;
 };
 
@@ -96,10 +96,8 @@ static double update_rate(pr_engine *e, uint32_t avail, uint32_t frames) {
     if (a > 1) a = 1;
     e->level += ((float)avail - e->level) * a;
     float err = e->level - (float)e->target;
-    e->integral += err * dt * 0.02f;
-    if (e->integral > MAX_PPM) e->integral = MAX_PPM;
-    if (e->integral < -MAX_PPM) e->integral = -MAX_PPM;
-    float ppm = err * 0.5f + e->integral;
+    float ppm = err * 1.2f + e->integral;      // overdamped: settles without swinging
+    if (fabsf(ppm) < MAX_PPM) e->integral += err * dt * 0.01f;
     if (ppm > MAX_PPM) ppm = MAX_PPM;
     if (ppm < -MAX_PPM) ppm = -MAX_PPM;
     atomic_store_explicit(&e->ppm, (int)ppm, memory_order_relaxed);
@@ -118,6 +116,10 @@ void pr_engine_pull(pr_engine *e, int16_t *dst, uint32_t frames) {
     uint32_t avail = head - tail, start = tail, i = 0;
 
     if (!e->playing && avail >= e->target) {
+        // Output can take a moment to start while audio piles up. Drop that excess, but only
+        // while it is silence, so the start of a song is never cut.
+        while (avail > e->target && abs(e->ring[tail & RING_MASK][0]) < 4 && abs(e->ring[tail & RING_MASK][1]) < 4) { tail++; avail--; }
+        start = tail;
         e->playing = true;
         e->phase = 0;
         e->level = (float)avail;
@@ -125,8 +127,8 @@ void pr_engine_pull(pr_engine *e, int16_t *dst, uint32_t frames) {
     }
     if (e->playing) {
         double step = update_rate(e, avail, frames);
-        int peak = atomic_load_explicit(&e->peak, memory_order_relaxed);
-        peak -= peak * (int)frames / 13000;        // meter decay
+        int pl = atomic_load_explicit(&e->peak[0], memory_order_relaxed), pr = atomic_load_explicit(&e->peak[1], memory_order_relaxed);
+        pl -= pl * (int)frames / 13000; pr -= pr * (int)frames / 13000;        // meter decay
         for (; i < frames; i++) {
             if (head - tail < TAPS + 1) {          // ran dry
                 atomic_fetch_add(&e->underruns, 1);
@@ -150,14 +152,14 @@ void pr_engine_pull(pr_engine *e, int16_t *dst, uint32_t frames) {
             dst[2 * i] = clip16(l);
             dst[2 * i + 1] = clip16(r);
             int al = abs((int)dst[2 * i]), ar = abs((int)dst[2 * i + 1]);
-            if (al > peak) peak = al;
-            if (ar > peak) peak = ar;
+            if (al > pl) pl = al;
+            if (ar > pr) pr = ar;
             e->phase += step;
             while (e->phase >= 1.0) { e->phase -= 1.0; tail++; }
         }
-        atomic_store_explicit(&e->peak, peak > 32767 ? 32767 : peak, memory_order_relaxed);
-    }
-    else atomic_store_explicit(&e->peak, 0, memory_order_relaxed);
+        atomic_store_explicit(&e->peak[0], pl > 32767 ? 32767 : pl, memory_order_relaxed);
+        atomic_store_explicit(&e->peak[1], pr > 32767 ? 32767 : pr, memory_order_relaxed);
+    } else { atomic_store_explicit(&e->peak[0], 0, memory_order_relaxed); atomic_store_explicit(&e->peak[1], 0, memory_order_relaxed); }
     if (i < frames) memset(dst + 2 * i, 0, (frames - i) * 4);
     atomic_store_explicit(&e->tail, tail, memory_order_release);
     atomic_fetch_add(&e->out, tail - start);
@@ -173,6 +175,8 @@ void pr_engine_get_stats(pr_engine *e, pr_stats *s) {
     s->underruns = atomic_load(&e->underruns);
     s->buffered = atomic_load(&e->head) - atomic_load(&e->tail);
     s->drift_ppm = atomic_load(&e->ppm);
-    s->peak = (int16_t)atomic_load(&e->peak);
+    s->peak_l = (int16_t)atomic_load(&e->peak[0]);
+    s->peak_r = (int16_t)atomic_load(&e->peak[1]);
+    s->peak = s->peak_l > s->peak_r ? s->peak_l : s->peak_r;
     s->playing = atomic_load(&e->playing_pub);
 }

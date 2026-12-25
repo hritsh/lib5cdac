@@ -22,7 +22,7 @@ all: test ipa
 
 test: $(B)/test_engine
 	$(B)/test_engine
-$(B)/test_engine: tests/test_engine.c src/core/pr_engine.c src/core/pr_engine.h
+$(B)/test_engine: tests/test_engine.c src/core/pr_engine.c src/core/pr_eq.c src/core/pr_engine.h src/core/pr_eq.h
 	@mkdir -p $(B)
 	clang -O2 -Wall -Wextra $(filter %.c,$^) -o $@
 
