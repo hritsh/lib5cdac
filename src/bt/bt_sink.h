@@ -10,5 +10,6 @@ typedef struct {
     bool probe_only;      // start the chip, print its version, stop
     bool packet_log;
 } bt_sink_options;
+void sink_drop(void);                                    // stop playing the current source; its later events are ignored
 int bt_sink_run(const bt_sink_options *o);   // blocks; returns the exit code
 #endif

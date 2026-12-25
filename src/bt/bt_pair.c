@@ -1,6 +1,7 @@
 #include "bt_pair.h"
 #include "bt_ctl.h"
 #include "bt_media.h"
+#include "bt_sink.h"
 #include "btstack.h"
 #include <stdio.h>
 #include <string.h>
@@ -19,6 +20,12 @@ static uint32_t ask_code;
 static uint16_t a2dp;
 static int tries, rssi;
 static btstack_timer_source_t window_timer, retry_timer;
+// A known device calling while another is connected. It takes over once its link is encrypted, which
+// proves it holds the key from pairing: an address alone can be faked.
+static hci_con_handle_t caller = HCI_CON_HANDLE_INVALID; static bd_addr_t caller_addr;
+static btstack_timer_source_t caller_timer;
+static bd_addr_t cut_addr; static uint32_t cut_at; static bool cut;     // may not take over straight back
+#define CUT_MS 5000
 
 // ---- known devices ----
 static int find(const bd_addr_t a) { for (int i = 0; i < ndev; i++) if (!bd_addr_cmp(dev[i].a, a)) return i; return -1; }
@@ -81,8 +88,8 @@ static void answer(bool yes) {
     if (yes) gap_ssp_confirmation_response(asking); else gap_ssp_confirmation_negative(asking);
     publish_ask();
 }
-static void reachable(void) {                             // answering pages costs power: only while alone
-    gap_connectable_control(!audio);
+static void reachable(void) {                             // stays on while connected, so another device can take over
+    gap_connectable_control(ndev > 0 || window);
     gap_discoverable_control(window);
 }
 
@@ -106,6 +113,7 @@ static void retry_later(void) {
 }
 static void hang_up(void) {
     btstack_run_loop_remove_timer(&retry_timer);
+    if (caller != HCI_CON_HANDLE_INVALID) gap_disconnect(caller);
     if (acl != HCI_CON_HANDLE_INVALID) gap_disconnect(acl);
 }
 
@@ -126,7 +134,28 @@ static void window_for(uint32_t s) {
     btstack_run_loop_set_timer(&window_timer, s * 1000);
     btstack_run_loop_add_timer(&window_timer);
 }
-static int may_connect(bd_addr_t a, hci_link_type_t type) { return type == HCI_LINK_TYPE_ACL && (window || known(a)); }
+static int may_connect(bd_addr_t a, hci_link_type_t type) {
+    if (type != HCI_LINK_TYPE_ACL || caller != HCI_CON_HANDLE_INVALID) return false;
+    if (cut && btstack_run_loop_get_time_ms() - cut_at > CUT_MS) cut = false;
+    if (cut && !bd_addr_cmp(a, cut_addr)) return false;
+    return known(a) || (window && acl == HCI_CON_HANDLE_INVALID);
+}
+
+// ---- switching to a device that calls ----
+static void on_caller_idle(btstack_timer_source_t *t) { (void)t; if (caller != HCI_CON_HANDLE_INVALID) gap_disconnect(caller); }
+static void caller_gone(void) { btstack_run_loop_remove_timer(&caller_timer); caller = HCI_CON_HANDLE_INVALID; }
+static void take_over(void) {
+    hci_con_handle_t old = acl;
+    printf("switching to another device\n");
+    bd_addr_copy(cut_addr, peer); cut_at = btstack_run_loop_get_time_ms(); cut = true;
+    btstack_run_loop_remove_timer(&retry_timer);
+    sink_drop();                                          // before peer changes: late events of the old link are ignored
+    acl = caller; bd_addr_copy(peer, caller_addr); caller_gone();
+    bd_addr_copy(wanted, peer); have_wanted = true;
+    audio = dialing = false; rssi = 0; *peer_name = 0;
+    gap_disconnect(old);
+    publish_link(); publish_devices();
+}
 
 void pair_init(const char *dir) {
     snprintf(path, sizeof path, "%s/devices", dir);
@@ -148,10 +177,25 @@ void pair_hci_event(uint8_t *p) {
             hci_event_connection_complete_get_bd_addr(p, a);
             printf("connection: status 0x%02x\n", hci_event_connection_complete_get_status(p));
             if (hci_event_connection_complete_get_status(p)) break;     // a failed call is reported by A2DP
+            if (acl != HCI_CON_HANDLE_INVALID) {
+                hci_con_handle_t h = hci_event_connection_complete_get_connection_handle(p);
+                // Our own call to the last device was answered late: whoever got here first stays.
+                if (caller != HCI_CON_HANDLE_INVALID || (dialing && !bd_addr_cmp(a, wanted))) { gap_disconnect(h); break; }
+                caller = h; bd_addr_copy(caller_addr, a);
+                btstack_run_loop_remove_timer(&caller_timer);
+                btstack_run_loop_set_timer_handler(&caller_timer, on_caller_idle);
+                btstack_run_loop_set_timer(&caller_timer, 10000);
+                btstack_run_loop_add_timer(&caller_timer);
+                break;
+            }
             acl = hci_event_connection_complete_get_connection_handle(p);
             bd_addr_copy(peer, a); *peer_name = 0;
             gap_remote_name_request(a, 1, 0);
             publish_link();
+            break;
+        case HCI_EVENT_ENCRYPTION_CHANGE:
+            if (caller != HCI_CON_HANDLE_INVALID && hci_event_encryption_change_get_connection_handle(p) == caller &&
+                !hci_event_encryption_change_get_status(p) && hci_event_encryption_change_get_encryption_enabled(p)) take_over();
             break;
         case HCI_EVENT_REMOTE_NAME_REQUEST_COMPLETE:
             hci_event_remote_name_request_complete_get_bd_addr(p, a);
@@ -180,9 +224,16 @@ void pair_hci_event(uint8_t *p) {
         }
         case HCI_EVENT_DISCONNECTION_COMPLETE: {
             uint8_t why = hci_event_disconnection_complete_get_reason(p);
+            if (hci_event_disconnection_complete_get_connection_handle(p) == caller) { printf("caller left: reason 0x%02x\n", why); caller_gone(); break; }
             if (hci_event_disconnection_complete_get_connection_handle(p) != acl) break;
             printf("disconnected: reason 0x%02x\n", why);
             acl = HCI_CON_HANDLE_INVALID; audio = dialing = false; rssi = 0; *peer_name = 0;
+            if (caller != HCI_CON_HANDLE_INVALID) {        // the line is free: the caller is simply next
+                acl = caller; bd_addr_copy(peer, caller_addr); caller_gone();
+                if (ask) { ask = false; publish_ask(); }
+                publish_link(); publish_devices();
+                break;
+            }
             if (ask) { ask = false; publish_ask(); }
             reachable(); publish_link(); publish_devices();
             // Out of range: keep trying for a while. Ended by the other side: leave it alone.
@@ -201,6 +252,7 @@ void pair_audio_up(const uint8_t a[6], uint16_t cid) {
     bd_addr_copy(peer, a); bd_addr_copy(wanted, a); have_wanted = true;
     if (window) set_window(false);
     remember(a, peer_name); reachable(); publish_link();
+    if (!*peer_name) gap_remote_name_request(peer, 1, 0);
 }
 void pair_audio_failed(uint8_t status) {
     printf("A2DP failed: 0x%02x\n", status);
@@ -232,7 +284,7 @@ bool pair_command(const char *cmd, const char *arg) {
         if (acl != HCI_CON_HANDLE_INVALID && !bd_addr_cmp(a, peer)) hang_up();
         gap_drop_link_key_for_bd_addr(a);
         memmove(dev + i, dev + i + 1, (size_t)(--ndev - i) * sizeof *dev);
-        save(); publish_devices();
+        save(); publish_devices(); reachable();
     } else return false;
     return true;
 }

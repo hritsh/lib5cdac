@@ -36,6 +36,7 @@ while it is on, runs its own Bluetooth stack, and gives the chip back when you s
 - 10-band equaliser with presets you can save, plus curves for Koss Porta Pro and EarPods
 - New devices can pair only when you ask, and only if you allow them on the phone
 - Reconnects to known devices by itself
+- Switching like wireless earbuds: connect from another approved device and it takes over
 - Level meters, codec, bitrate and battery display
 - Shell colours: tap the name at the top to change them
 - Nothing runs while it is off

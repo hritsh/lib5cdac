@@ -1,6 +1,7 @@
 #include "bt_media.h"
 #include "bt_ctl.h"
 #include "bt_nowplaying.h"
+#include "bt_pair.h"
 #include "btstack.h"
 #include <stdio.h>
 #include <string.h>
@@ -19,11 +20,13 @@ static btstack_timer_source_t retry, follow, settle;
 
 // ---- cover art (Basic Imaging over L2CAP). Only if the source offers it. ----
 static avrcp_cover_art_client_t art;
-static uint16_t art_cid; static bool art_up, art_busy;
+static uint16_t art_cid; static bool art_open, art_up, art_busy;    // open: BTstack still uses `art`
 static uint8_t art_ertm[2000], art_data[60000]; static uint32_t art_len; static unsigned art_serial;
+static bool art_wanted;
 static char art_have[8], art_asked[8];
 static l2cap_ertm_config_t art_config = { 1, 2, 2000, 12000, 512, 2, 2, 1 };
 static void pump(void);
+static void art_connect(void);
 
 static void art_clear(void) { if (*art_have) { *art_have = 0; ctl_send("{\"t\":\"art\"}"); np_art(NULL, 0); } }
 static void art_next(void) {
@@ -50,6 +53,7 @@ static void art_done(uint8_t status) {
 static void on_art(uint8_t type, uint16_t ch, uint8_t *p, uint16_t n) {
     (void)ch;
     if (type == BIP_DATA_PACKET) {
+        if (!art_up) return;                                // the previous device, on its way out
         if (art_len + n <= sizeof art_data) memcpy(art_data + art_len, p, n);
         art_len += n;
         return;
@@ -59,19 +63,24 @@ static void on_art(uint8_t type, uint16_t ch, uint8_t *p, uint16_t n) {
         case AVRCP_SUBEVENT_COVER_ART_CONNECTION_ESTABLISHED: {
             uint8_t st = avrcp_subevent_cover_art_connection_established_get_status(p);
             printf("cover art connection: 0x%02x\n", st);
+            if (st) art_open = false;
+            if (avrcp_subevent_cover_art_connection_established_get_avrcp_cid(p) != cid) { if (st) art_connect(); break; }
             art_up = st == 0;
             if (art_up) { *art_asked = 0; want_info = true; pump(); }        // sources name the image only now
             break;
         }
-        case AVRCP_SUBEVENT_COVER_ART_OPERATION_COMPLETE: art_done(avrcp_subevent_cover_art_operation_complete_get_status(p)); break;
+        case AVRCP_SUBEVENT_COVER_ART_OPERATION_COMPLETE: if (art_up) art_done(avrcp_subevent_cover_art_operation_complete_get_status(p)); break;
         case AVRCP_SUBEVENT_COVER_ART_CONNECTION_RELEASED:
-            art_up = art_busy = false; printf("cover art connection closed\n");
+            art_open = art_up = art_busy = false; printf("cover art connection closed\n");
+            if (art_wanted) art_connect();
             break;
         default: break;
     }
 }
 static void art_connect(void) {
-    if (cid && !art_up) avrcp_cover_art_client_connect(&art, on_art, addr, art_ertm, sizeof art_ertm, &art_config, &art_cid);
+    if (!cid || art_up) return;
+    art_wanted = art_open;                                  // still closing for the previous device: later
+    if (!art_open) art_open = avrcp_cover_art_client_connect(&art, on_art, addr, art_ertm, sizeof art_ertm, &art_config, &art_cid) == ERROR_CODE_SUCCESS;
 }
 
 // ---- one AVRCP request at a time ----
@@ -130,7 +139,7 @@ static void field(void) {
 
 static void on_controller(uint8_t type, uint16_t ch, uint8_t *p, uint16_t n) {
     (void)ch; (void)n;
-    if (type != HCI_EVENT_PACKET || hci_event_packet_get_type(p) != HCI_EVENT_AVRCP_META || !cid) return;
+    if (type != HCI_EVENT_PACKET || hci_event_packet_get_type(p) != HCI_EVENT_AVRCP_META || !cid || little_endian_read_16(p, 3) != cid) return;
     switch (p[2]) {
         case AVRCP_SUBEVENT_GET_CAPABILITY_EVENT_ID: events |= 1u << avrcp_subevent_get_capability_event_id_get_event_id(p); break;
         case AVRCP_SUBEVENT_GET_CAPABILITY_EVENT_ID_DONE: {
@@ -175,13 +184,15 @@ static void on_avrcp(uint8_t type, uint16_t ch, uint8_t *p, uint16_t n) {
     if (p[2] == AVRCP_SUBEVENT_CONNECTION_ESTABLISHED) {
         uint8_t st = avrcp_subevent_connection_established_get_status(p);
         printf("AVRCP connection: 0x%02x\n", st);
-        if (st) return;
+        bd_addr_t a; avrcp_subevent_connection_established_get_bd_addr(p, a);
+        if (st || bd_addr_cmp(a, pair_peer())) return;
         cid = avrcp_subevent_connection_established_get_avrcp_cid(p);
-        avrcp_subevent_connection_established_get_bd_addr(p, addr);
+        bd_addr_copy(addr, a);
         avrcp_target_support_event(cid, AVRCP_NOTIFICATION_EVENT_VOLUME_CHANGED);
         events = 0;
         avrcp_controller_get_supported_events(cid);
-    } else if (p[2] == AVRCP_SUBEVENT_CONNECTION_RELEASED) { cid = 0; printf("AVRCP closed\n"); }
+    } else if (!cid || little_endian_read_16(p, 3) != cid) return;
+    else if (p[2] == AVRCP_SUBEVENT_CONNECTION_RELEASED) { cid = 0; printf("AVRCP closed\n"); }
     else if (p[2] == AVRCP_SUBEVENT_NOTIFICATION_VOLUME_CHANGED) {
         float v = (float)avrcp_subevent_notification_volume_changed_get_absolute_volume(p) / 127.f;
         gain = v * v;                                       // roughly even loudness steps
@@ -200,7 +211,7 @@ void media_link_up(const uint8_t a[6]) {
 }
 void media_link_down(void) {
     btstack_run_loop_remove_timer(&follow); btstack_run_loop_remove_timer(&retry); btstack_run_loop_remove_timer(&settle);
-    cid = 0; button = -1; want_info = want_status = art_up = art_busy = false; gain = 1.f; pos_ms = 0;
+    cid = 0; button = -1; want_info = want_status = art_up = art_busy = art_wanted = false; gain = 1.f; pos_ms = 0;
     state = AVRCP_PLAYBACK_STATUS_STOPPED; streaming = false; *art_asked = 0;
     memset(&now, 0, sizeof now); publish_track(); publish_play(); art_clear();
 }

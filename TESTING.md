@@ -168,6 +168,24 @@ Identifiers and raw logs stay out of this file.
 - **Reverted:** yes, the code change was dropped. Nothing on the 5c can fix this; it would need a
   helper program on the Mac.
 
+## E12 — Another device takes over (2026-12-25, done)
+
+- **Goal:** like wireless earbuds: with one device connected, connecting from another approved
+  device switches to it.
+- **Change:** the 5c now answers calls while connected, from approved devices only. The caller takes
+  over once its link is encrypted, which proves it has the pairing key. The old device is then
+  disconnected and may not connect again for 5 s, so two devices cannot fight.
+- **Attempt 1:** the Mac took over from the Flip but its audio never opened. The capture shows why:
+  the Flip needed 224 ms to disconnect, the Mac asked for a free audio slot after 58 ms, was told
+  "in use" and gave up.
+- **Attempt 2, works:** the 5c offers two audio slots and plays only the current device's. The Mac
+  took over from the Flip four times out of four, twice while the Flip played. Mac sounds then
+  came through (checked with the level meter).
+- **Seen, not a fault:** starting Spotify on the Flip moved the Spotify session there, so the Mac's
+  Spotify showed "playing" but sent silence.
+- **Not covered:** a phone taking over from the Mac (same code, needs a tap on the phone), an
+  unapproved device calling while connected, and the battery cost of listening for calls.
+
 ## Host tests
 
 `make test`: all pass. Ten simulated minutes at ±300 ppm clock error with no underruns;

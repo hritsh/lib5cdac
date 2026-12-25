@@ -50,12 +50,12 @@ static void set_eq(const char *p) {                        // "31:3.0:1.41 62:-2
 // ---- A2DP ----
 static btstack_sbc_decoder_bluedroid_t sbc_state;
 static const btstack_sbc_decoder_t *sbc;
-static uint8_t sbc_caps[] = { 0xFF, 0xFF, 2, 53 }, sbc_config[4];
+static uint8_t sbc_caps[] = { 0xFF, 0xFF, 2, 53 }, sbc_config[2][4];
+static int seid_now = -1;                                 // the slot whose audio we play
 static uint16_t next_seq; static bool have_seq;
 
 static void on_media(uint8_t seid, uint8_t *p, uint16_t n) {
-    (void)seid;
-    if (n < 13 || !sbc) return;
+    if (seid != seid_now || n < 13 || !sbc || !playing) return;
     int head = 12 + 4 * (p[0] & 0x0F);                     // RTP header and CSRC list
     if (n < head + 2) return;
     uint16_t seq = big_endian_read_16(p, 2);
@@ -86,24 +86,31 @@ static void on_codec(uint8_t *p) {
     int kbps = bl && sub ? (int)(8.0 * frame * rate / (bl * sub) / 1000 + 0.5) : 0;
     ctl_send("{\"t\":\"codec\",\"name\":\"SBC\",\"rate\":%u,\"mode\":\"%s\",\"kbps\":%d}", (unsigned)rate, joint ? "JOINT" : ch == 2 ? "STEREO" : "MONO", kbps);
 }
+static uint16_t source;                                   // A2DP connection we listen to
+void sink_drop(void) { source = 0; seid_now = -1; stream(false); media_link_down(); }
 static void on_a2dp(uint8_t type, uint16_t ch, uint8_t *p, uint16_t n) {
     (void)ch; (void)n;
     if (type != HCI_EVENT_PACKET || hci_event_packet_get_type(p) != HCI_EVENT_A2DP_META) return;
     bd_addr_t a;
+    if (p[2] != A2DP_SUBEVENT_SIGNALING_CONNECTION_ESTABLISHED && little_endian_read_16(p, 3) != source) return;
     switch (p[2]) {
         case A2DP_SUBEVENT_SIGNALING_CONNECTION_ESTABLISHED:
             if (a2dp_subevent_signaling_connection_established_get_status(p)) { pair_audio_failed(a2dp_subevent_signaling_connection_established_get_status(p)); break; }
             a2dp_subevent_signaling_connection_established_get_bd_addr(p, a);
+            if (bd_addr_cmp(a, pair_peer())) break;        // not the device we switched to
+            source = a2dp_subevent_signaling_connection_established_get_a2dp_cid(p);
             pair_audio_up(a, a2dp_subevent_signaling_connection_established_get_a2dp_cid(p));
             media_link_up(a);
             break;
         case A2DP_SUBEVENT_SIGNALING_MEDIA_CODEC_SBC_CONFIGURATION: on_codec(p); break;
-        case A2DP_SUBEVENT_STREAM_ESTABLISHED: printf("A2DP stream: status 0x%02x\n", a2dp_subevent_stream_established_get_status(p)); break;
+        case A2DP_SUBEVENT_STREAM_ESTABLISHED:
+            if (!a2dp_subevent_stream_established_get_status(p)) seid_now = a2dp_subevent_stream_established_get_local_seid(p);
+            printf("A2DP stream: status 0x%02x\n", a2dp_subevent_stream_established_get_status(p)); break;
         case A2DP_SUBEVENT_STREAM_STARTED: stream(true); break;
         case A2DP_SUBEVENT_STREAM_SUSPENDED:
         case A2DP_SUBEVENT_STREAM_RELEASED: stream(false); break;
         case A2DP_SUBEVENT_SIGNALING_CONNECTION_RELEASED:
-            stream(false); media_link_down(); pair_audio_down();
+            sink_drop(); pair_audio_down();
             break;
         default: break;
     }
@@ -192,7 +199,8 @@ static void profiles_init(void) {
     a2dp_sink_init();
     a2dp_sink_register_packet_handler(on_a2dp);
     a2dp_sink_register_media_handler(on_media);
-    a2dp_sink_create_stream_endpoint(AVDTP_AUDIO, AVDTP_CODEC_SBC, sbc_caps, sizeof sbc_caps, sbc_config, sizeof sbc_config);
+    // Two slots: a device that takes over asks for a free one before the old device has let go of its own.
+    for (int i = 0; i < 2; i++) a2dp_sink_create_stream_endpoint(AVDTP_AUDIO, AVDTP_CODEC_SBC, sbc_caps, sizeof sbc_caps, sbc_config[i], sizeof sbc_config[i]);
     media_init();
     a2dp_sink_create_sdp_record(sdp_sink, sdp_create_service_record_handle(), AVDTP_SINK_FEATURE_MASK_HEADPHONE, NULL, NULL);
     sdp_register_service(sdp_sink);

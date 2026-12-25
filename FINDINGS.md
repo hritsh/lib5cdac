@@ -24,6 +24,8 @@ Experiment numbers refer to [TESTING.md](TESTING.md).
 - Pairing can be approved or refused on the phone's screen (E9).
 - The Flip sends track info and 200 x 200 cover art over Bluetooth, and obeys playback commands
   from the 5c, including iOS's own toggle command (E9).
+- An approved device can take over from the connected one, also while music plays (E12). The chip
+  holds both links for a moment.
 - iOS 10 does not register an app that is a link, or whose executable is one (E10).
 - OpenSSH does not start under the Socket jailbreak; Dropbear does (E5).
 - The live IORegistry shows the Bluetooth serial client at 3 Mbaud (E0).

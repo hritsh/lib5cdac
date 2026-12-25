@@ -41,3 +41,4 @@ Record every meaningful experiment, failure and fix here. Details go in TESTING.
   The repository is public.
 - Macs do not send track info over Bluetooth; confirmed with a capture and the Mac's log (E11).
 - Removed the parked AirPlay and USB test code.
+- 0.2.2: another approved device can take over while one is connected (E12).
