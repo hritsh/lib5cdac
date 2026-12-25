@@ -54,6 +54,9 @@ Experiment numbers refer to [TESTING.md](TESTING.md).
 
 ## Disproven
 
+- "A Mac can send track info over Bluetooth." On macOS 27.2.1 it receives the request, logs it and
+  never answers. Its Bluetooth service imports MediaRemote's playback-state call but not the
+  now-playing-info one (E11).
 - "Interdevice Audio could make the phone a USB DAC." The needed interface is a stub (E1).
 - "BTstack accesses the UART through netgraph." It is a kernel control socket.
 - "Current Xcode cannot build armv7." It can, with three workarounds.

@@ -155,6 +155,19 @@ Identifiers and raw logs stay out of this file.
 - **Not covered:** battery life, saving and deleting presets by touch, unplugging headphones,
   phone calls or alarms during playback.
 
+## E11 — No track info from a Mac (2026-12-25, done)
+
+- **Seen:** music from a Mac plays, but the app shows no title or cover. The Flip sends both.
+- **Hypothesis:** macOS does not accept our request for "all fields" (a count of zero).
+- **Method:** packet capture on the 5c, then the same with every field named. Mac's own log.
+- **Actual:** **hypothesis wrong.** The Mac ignored both forms, reported track "none" and length 0,
+  yet answered every other request and opened the cover art channel. The player was paused during
+  both captures; it was also empty earlier while music played.
+- **Cause:** the Mac's log shows our request arriving, and its Bluetooth service asking only for the
+  playback state. The service's binary imports no call that reads titles.
+- **Reverted:** yes, the code change was dropped. Nothing on the 5c can fix this; it would need a
+  helper program on the Mac.
+
 ## Host tests
 
 `make test`: all pass. Ten simulated minutes at ±300 ppm clock error with no underruns;

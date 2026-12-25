@@ -48,7 +48,7 @@ $(IPA): $(APP)/lib5cdac
 	cd $(B) && zip -qr -FS lib5cdac.ipa Payload
 install: $(DEB) $(IPA)
 	scripts/phone.sh --put $(DEB) /var/root/5cdacd.deb
-	scripts/phone.sh 'dpkg -i /var/root/5cdacd.deb'
+	scripts/phone.sh 'dpkg -i /var/root/5cdacd.deb && rm /var/root/5cdacd.deb'
 	scripts/device.sh install $(IPA)
 
 # Bluetooth daemon. BTstack is free for non-commercial use only.

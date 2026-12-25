@@ -39,3 +39,5 @@ Record every meaningful experiment, failure and fix here. Details go in TESTING.
 - README with screenshots, and NOTICE.md for third-party licences.
 - Audited all files and the full history: no credentials, addresses, logs or Apple files found.
   The repository is public.
+- Macs do not send track info over Bluetooth; confirmed with a capture and the Mac's log (E11).
+- Removed the parked AirPlay and USB test code.

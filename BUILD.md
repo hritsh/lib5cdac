@@ -53,5 +53,5 @@ names: never publish one.
 - The app is an .ipa because iOS does not register an app that is linked from `/Applications`
   to `/var`, and `/` has no room for it.
 
-`pr_airplay`, `pr_pcm_server`, `pcm_send.py` and `patches/` belong to the parked AirPlay and USB
-tests. Nothing builds them now.
+The code of the early AirPlay and USB tests (E3, E4) was removed. It is in the git history up to
+commit `8105b95`.

@@ -30,7 +30,8 @@ while it is on, runs its own Bluetooth stack, and gives the chip back when you s
 ## Features
 
 - Bluetooth A2DP audio (SBC, 44.1 kHz) to the headphone jack or speaker
-- Track name, artist, position and cover art, when the source sends them
+- Track name, artist, position and cover art, when the source sends them. Macs do not: macOS
+  shares only "playing" or "paused" over Bluetooth
 - Previous, play, pause and next, from the app
 - 10-band equaliser with presets you can save, plus curves for Koss Porta Pro and EarPods
 - New devices can pair only when you ask, and only if you allow them on the phone
