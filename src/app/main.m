@@ -21,7 +21,7 @@ static int status_json(void *ctx, char *buf, int len) {
         s.buffered, s.underruns, s.frames_dropped, s.drift_ppm, s.peak);
 }
 static void begin(void *ctx, double rate, const char *peer) {
-    snprintf(source_name, sizeof source_name, "PCM %s", peer);
+    snprintf(source_name, sizeof source_name, "%s", peer);
     source_rate = rate;
     pr_engine_flush(engine);
     int e = pr_output_start(engine, rate);
@@ -68,5 +68,9 @@ static void end(void *ctx) {
 @end
 
 int main(int argc, char **argv) {
+    // idevicedebug attaches a console that nobody reads. Once it is full, NSLog blocks forever
+    // and takes the audio thread with it. The system log does not need stderr.
+    freopen("/dev/null", "w", stdout);
+    freopen("/dev/null", "w", stderr);
     @autoreleasepool { return UIApplicationMain(argc, argv, nil, @"PRAppDelegate"); }
 }

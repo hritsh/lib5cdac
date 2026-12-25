@@ -26,6 +26,16 @@ static uint64_t frames_decoded, frames_dropped;
 static uint32_t packets, packets_lost;
 static uint8_t tail[4]; static size_t tail_len;      // rest of a frame the socket cut in half
 
+// The app reports its own state once a second; keep the newest line for our log.
+static char app_status[512];
+static void pcm_read_status(void) {
+    char b[1024]; ssize_t n;
+    while (pcm >= 0 && (n = recv(pcm, b, sizeof b - 1, MSG_DONTWAIT)) > 0) {
+        b[n] = 0;
+        char *open_ = strrchr(b, '{'), *end = open_ ? strchr(open_, '}') : NULL;
+        if (end) { end[1] = 0; snprintf(app_status, sizeof app_status, "%s", open_); }
+    }
+}
 static void pcm_close(void) { if (pcm >= 0) close(pcm); pcm = -1; tail_len = 0; }
 static void pcm_open(void) {
     pcm_close();
@@ -143,6 +153,8 @@ static btstack_timer_source_t ticker, watchdog;
 
 static void on_tick(btstack_timer_source_t *t) {
     uint64_t in, out; bt_uart_counters(&in, &out);
+    pcm_read_status();
+    if (playing) printf("app: %s\n", app_status);
     if (playing) printf("playing: packets %u lost %u, frames %llu dropped %llu, uart in %llu out %llu\n",
         (unsigned)packets, (unsigned)packets_lost, frames_decoded, frames_dropped, in, out);
     btstack_run_loop_set_timer(t, 5000);
@@ -206,6 +218,7 @@ static void profiles_init(void) {
     gap_set_default_link_policy_settings(LM_LINK_POLICY_ENABLE_ROLE_SWITCH | LM_LINK_POLICY_ENABLE_SNIFF_MODE);
     gap_set_allow_role_switch(true);
     gap_ssp_set_io_capability(SSP_IO_CAPABILITY_NO_INPUT_NO_OUTPUT);
+    gap_ssp_set_auto_accept(1);                            // like any speaker: no prompt on this side
     gap_discoverable_control(1);
 }
 

@@ -15,6 +15,8 @@ Experiment numbers refer to [TESTING.md](TESTING.md).
   the session stops at SETUP (E4).
 - **Our own code can run the 5c's Bluetooth chip** and hand it back to iOS (E6). `/dev/btwake`
   must stay open, or the chip sleeps and ignores commands.
+- A Galaxy Z Flip 6 pairs with the 5c and streams SBC 44.1 kHz with no packet loss over 45 s,
+  decoded in real time (E7). **Audible Bluetooth playback is not confirmed yet.**
 - OpenSSH does not start under the Socket jailbreak; Dropbear does (E5).
 - The live IORegistry shows the Bluetooth serial client at 3 Mbaud (E0).
 
@@ -29,8 +31,8 @@ Experiment numbers refer to [TESTING.md](TESTING.md).
 
 ## Strongly supported but untested
 
-- BTstack's A2DP sink will receive audio on the 5c. The chip runs under BTstack (E6), but
-  **no pairing or audio has been tried yet.**
+- Bluetooth music will be audible with the app's freeze fixed. Every step before the speaker
+  worked in E7.
 - `pr_engine` handles clock drift: correct in simulation up to 300 ppm, not yet measured
   against a real independent clock.
 - Headphone jack output: iOS routes to it automatically, but no plug was inserted yet.

@@ -20,3 +20,6 @@ Record every meaningful experiment, failure and fix here. Details go in TESTING.
 - OpenSSH does not start under the Socket jailbreak; Dropbear does. Now USB only, keys only (E5).
 - **First hardware success for Bluetooth:** the chip runs under our code and returns to iOS.
   It needed `/dev/btwake` held open (E6).
+- A Galaxy Z Flip 6 pairs and streams to the 5c with no lost packets, but nothing was audible
+  yet. Fixed pairing confirmation and an app freeze in logging (E7).
+- Project renamed from PocketReceiver to lib5cdac. The daemon is now `5cdacd`.

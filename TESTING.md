@@ -87,6 +87,20 @@ Identifiers and raw logs stay out of this file.
 - **Not checked:** that iOS's own Bluetooth still pairs and connects afterwards.
 - **Next:** E7, receive audio.
 
+## E7 — Receive audio from a phone (2026-12-25, open)
+
+- **Hypothesis:** BTstack's A2DP sink plays music from a Galaxy Z Flip 6 on the 5c.
+- **Attempt 1:** found and connected, but pairing timed out after 32 s (status 0x05). BTstack
+  does not accept pairing on its own by default. Fixed with `gap_ssp_set_auto_accept(1)`.
+- **Attempt 2:** paired, connected, SBC 44.1 kHz joint stereo, bitpool 53, volume slider
+  followed. 45 s streamed with 0 packets lost and 0 frames dropped, played to the end by the
+  app. **Nothing was heard.**
+- **Why:** decoding the captured packets on the Mac showed digital silence in the first stream
+  except two short sounds. Real music (about -20 dBFS) came in the second stream, when the
+  app had already frozen: a thread dump showed the audio thread blocked in `NSLog`, writing to
+  the unread console left by `idevicedebug`. The app now closes that console at launch.
+- **Next:** repeat with the fixed app and listen.
+
 ## Host tests
 
 `make test`: all pass. Ten simulated minutes at ±300 ppm clock error with no underruns;

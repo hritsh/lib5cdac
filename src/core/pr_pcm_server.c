@@ -33,7 +33,7 @@ static void serve(int fd, const char *peer) {
     struct { char magic[4]; uint32_t rate, flags; } h;
     if (read_full(fd, &h, sizeof h) || memcmp(h.magic, "PRP1", 4)) return;
     if (h.rate < 8000 || h.rate > 96000) return;
-    cbs.begin(cbs.ctx, h.rate, peer);
+    cbs.begin(cbs.ctx, h.rate, (h.flags & 1) ? "Bluetooth" : peer);
 
     uint8_t buf[4096 + 4]; size_t held = 0; double next = 0;
     const uint32_t limit = pr_engine_target(engine) - 512;   // one push then lands at the target
