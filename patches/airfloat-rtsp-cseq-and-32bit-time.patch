@@ -1,0 +1,28 @@
+diff --git a/libairfloat/libairfloat/condition_posix.c b/libairfloat/libairfloat/condition_posix.c
+index 709bd09..1e6e114 100644
+--- a/libairfloat/libairfloat/condition_posix.c
++++ b/libairfloat/libairfloat/condition_posix.c
+@@ -72,7 +72,7 @@ bool condition_times_wait(struct condition_t* c, mutex_p mutex, int milliseconds
+     
+     gettimeofday(&tv, NULL);
+     
+-    int64_t now = tv.tv_sec * 1000000 + tv.tv_usec;
++    int64_t now = (int64_t)tv.tv_sec * 1000000 + tv.tv_usec;
+     
+     int micro = milliseconds * 1000;
+ 
+diff --git a/libairfloat/libairfloat/raopsession.c b/libairfloat/libairfloat/raopsession.c
+index e4f0b2f..134aec0 100644
+--- a/libairfloat/libairfloat/raopsession.c
++++ b/libairfloat/libairfloat/raopsession.c
+@@ -297,6 +297,10 @@ void _raop_session_raop_connection_request_callback(web_server_connection_p conn
+     
+     web_response_set_status(response, 200, "OK");
+     
++    const char* request_c_seq = web_headers_value(request_headers, "CSeq");
++    if (request_c_seq != NULL)
++        c_seq = atoi(request_c_seq);
++    
+     if (cmd != NULL && path != NULL) {
+         
+         parameters_p parameters = NULL;
