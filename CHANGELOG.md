@@ -22,4 +22,6 @@ Record every meaningful experiment, failure and fix here. Details go in TESTING.
   It needed `/dev/btwake` held open (E6).
 - A Galaxy Z Flip 6 pairs and streams to the 5c with no lost packets, but nothing was audible
   yet. Fixed pairing confirmation and an app freeze in logging (E7).
+- The daemon plays audio itself, because iOS can shut an idle app down. Confirmed with a test
+  tone and a microphone (E7).
 - Project renamed from PocketReceiver to lib5cdac. The daemon is now `5cdacd`.

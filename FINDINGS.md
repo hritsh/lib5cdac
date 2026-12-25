@@ -17,6 +17,7 @@ Experiment numbers refer to [TESTING.md](TESTING.md).
   must stay open, or the chip sleeps and ignores commands.
 - A Galaxy Z Flip 6 pairs with the 5c and streams SBC 44.1 kHz with no packet loss over 45 s,
   decoded in real time (E7). **Audible Bluetooth playback is not confirmed yet.**
+- A root daemon can play through the 5c's speaker without any app (E7).
 - OpenSSH does not start under the Socket jailbreak; Dropbear does (E5).
 - The live IORegistry shows the Bluetooth serial client at 3 Mbaud (E0).
 
@@ -31,8 +32,7 @@ Experiment numbers refer to [TESTING.md](TESTING.md).
 
 ## Strongly supported but untested
 
-- Bluetooth music will be audible with the app's freeze fixed. Every step before the speaker
-  worked in E7.
+- Bluetooth music will be audible now that the daemon plays it. Each part worked separately in E7.
 - `pr_engine` handles clock drift: correct in simulation up to 300 ppm, not yet measured
   against a real independent clock.
 - Headphone jack output: iOS routes to it automatically, but no plug was inserted yet.

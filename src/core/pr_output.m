@@ -7,6 +7,7 @@ static bool running;
 
 static OSStatus render(void *ref, AudioUnitRenderActionFlags *flags, const AudioTimeStamp *ts,
                        UInt32 bus, UInt32 frames, AudioBufferList *io) {
+    (void)flags; (void)ts; (void)bus;
     pr_engine_pull((pr_engine *)ref, (int16_t *)io->mBuffers[0].mData, frames);
     return noErr;
 }
@@ -53,6 +54,7 @@ void pr_output_stop(void) {
 }
 
 bool pr_output_running(void) { return running; }
+float pr_output_volume(void) { @autoreleasepool { return [AVAudioSession sharedInstance].outputVolume; } }
 
 void pr_output_route(char *name, int len, double *hw, double *latency) {
     @autoreleasepool {

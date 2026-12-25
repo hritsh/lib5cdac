@@ -63,8 +63,9 @@ BT_LIB   = $(BT_CORE:%=$(BS)/src/%.c) $(BT_CLASSIC:%=$(BS)/src/classic/%.c) $(BT
 BT_OBJ   = $(patsubst %.c,$(B)/bt/%.o,$(BT_LIB))
 
 bt: $(B)/5cdacd
-$(B)/5cdacd: $(wildcard src/bt/*) $(BT_OBJ) Makefile
-	$(CC) $(CFLAGS) -Wextra $(BT_INC) $(wildcard src/bt/*.c) $(BT_OBJ) $(LDFLAGS) -framework CoreFoundation -o $@
+$(B)/5cdacd: $(wildcard src/bt/*) $(wildcard src/core/pr_engine.* src/core/pr_output.*) $(BT_OBJ) Makefile
+	$(CC) $(CFLAGS) -Wextra $(BT_INC) $(wildcard src/bt/*.c) -fobjc-arc src/core/pr_engine.c src/core/pr_output.m $(BT_OBJ) $(LDFLAGS) \
+	  -framework CoreFoundation -framework Foundation -framework AVFoundation -framework AudioToolbox -o $@
 	@test "$$(lipo -archs $@)" = armv7
 	python3 scripts/check_macho.py $@
 	ldid -S $@

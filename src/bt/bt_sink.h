@@ -1,4 +1,4 @@
-// A2DP sink + AVRCP on BTstack. Decoded audio goes to the lib5cdac app on localhost.
+// A2DP sink + AVRCP on BTstack. The daemon plays the audio itself.
 #ifndef BT_SINK_H
 #define BT_SINK_H
 #include <stdbool.h>

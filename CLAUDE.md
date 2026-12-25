@@ -15,7 +15,8 @@ Read ROADMAP.md for what is next and FINDINGS.md for what is proven.
 - No restore, erase, re-jailbreak or Apple ID sign-in. Preserve apps, Spotify and theming.
 - Do not touch the jailbreak's tweak injection, overwrite system binaries, or install
   stashing tweaks.
-- Measure free space on `/` and `/var` before installing. `/` has about 53 MB free.
+- Measure free space on `/` and `/var` before installing. `/` has about 11 MB
+  usable: put nothing more there.
 - After any Bluetooth experiment, give the chip back to iOS and check that it works.
 
 ## Repository safety

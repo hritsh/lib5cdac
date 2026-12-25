@@ -99,7 +99,11 @@ Identifiers and raw logs stay out of this file.
   except two short sounds. Real music (about -20 dBFS) came in the second stream, when the
   app had already frozen: a thread dump showed the audio thread blocked in `NSLog`, writing to
   the unread console left by `idevicedebug`. The app now closes that console at launch.
-- **Next:** repeat with the fixed app and listen.
+- **Attempt 3:** paired and streamed 33 s, 0 packets lost, still silent: the app was not
+  accepting connections. It was idle, and iOS probably suspended it; not investigated.
+- **Change:** the daemon now plays the audio itself and needs no app. `5cdacd tone` played
+  1870 Hz with 0 underruns, and the Mac's microphone heard it about 25 dB above the room.
+- **Next:** repeat over Bluetooth and listen.
 
 ## Host tests
 

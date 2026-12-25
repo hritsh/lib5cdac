@@ -1,4 +1,5 @@
 // 5cdacd: Bluetooth receiver daemon for iOS 10 (32-bit). Run as root.
+#include "bt_audio.h"
 #include "bt_control.h"
 #include "bt_kctl.h"
 #include "bt_sink.h"
@@ -42,10 +43,11 @@ int main(int argc, char **argv) {
         else { fprintf(stderr, "unknown option %s\n", argv[i]); return 1; }
     }
     if (!strcmp(cmd, "probe")) return probe();
+    if (!strcmp(cmd, "tone")) return bt_audio_tone(6, -30);
     if (!strcmp(cmd, "restore")) { bt_control_release(); return 0; }
     if (strcmp(cmd, "chip") && strcmp(cmd, "sink")) {
-        fprintf(stderr, "usage: 5cdacd probe | chip | sink | restore\n"
-            "  probe    look only, changes nothing\n  chip     start the chip, print its version, give it back\n"
+        fprintf(stderr, "usage: 5cdacd probe | tone | chip | sink | restore\n"
+            "  probe    look only, changes nothing\n  tone     play a quiet test tone, no Bluetooth\n  chip     start the chip, print its version, give it back\n"
             "  sink     receive audio until stopped\n  restore  restart iOS's Bluetooth daemons\n"
             "options: --log  --name N  --own-address  --baud N  --set-chip-baud N\n");
         return 1;

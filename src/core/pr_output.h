@@ -9,6 +9,7 @@ extern "C" {
 int  pr_output_start(pr_engine *engine, double sample_rate);
 void pr_output_stop(void);
 bool pr_output_running(void);
+float pr_output_volume(void);   // the phone's own volume, 0..1
 // Route such as "Headphones" or "Speaker", hardware rate, and total output latency.
 void pr_output_route(char *name, int name_len, double *hw_rate, double *latency_ms);
 #ifdef __cplusplus

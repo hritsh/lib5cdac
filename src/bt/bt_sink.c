@@ -1,4 +1,5 @@
 #include "bt_sink.h"
+#include "bt_audio.h"
 #include "bt_uart.h"
 #include "btstack.h"
 #include "btstack_run_loop_posix.h"
@@ -7,74 +8,31 @@
 #include "hci_dump_posix_fs.h"
 #include "hci_dump_posix_stdout.h"
 #include "hci_transport_h4.h"
-#include <arpa/inet.h>
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
-#include <sys/socket.h>
 #include <unistd.h>
 
 static const bt_sink_options *opt;
 static int exit_code = 2;
 
-// ---- decoded audio -> app ----
-static int pcm = -1;
+// ---- decoded audio ----
 static bool playing;
 static uint32_t rate;
 static float gain = 1.f;
-static uint64_t frames_decoded, frames_dropped;
+static uint64_t frames_decoded;
 static uint32_t packets, packets_lost;
-static uint8_t tail[4]; static size_t tail_len;      // rest of a frame the socket cut in half
 
-// The app reports its own state once a second; keep the newest line for our log.
-static char app_status[512];
-static void pcm_read_status(void) {
-    char b[1024]; ssize_t n;
-    while (pcm >= 0 && (n = recv(pcm, b, sizeof b - 1, MSG_DONTWAIT)) > 0) {
-        b[n] = 0;
-        char *open_ = strrchr(b, '{'), *end = open_ ? strchr(open_, '}') : NULL;
-        if (end) { end[1] = 0; snprintf(app_status, sizeof app_status, "%s", open_); }
-    }
-}
-static void pcm_close(void) { if (pcm >= 0) close(pcm); pcm = -1; tail_len = 0; }
-static void pcm_open(void) {
-    pcm_close();
-    struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(7790), .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
-    struct { char magic[4]; uint32_t rate, flags; } h = { { 'P', 'R', 'P', '1' }, rate, 1 };   // flag 1: live source
-    int on = 1, size = 65536;
-    pcm = socket(AF_INET, SOCK_STREAM, 0);
-    setsockopt(pcm, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof on);
-    setsockopt(pcm, SOL_SOCKET, SO_SNDBUF, &size, sizeof size);
-    if (connect(pcm, (struct sockaddr *)&a, sizeof a) || send(pcm, &h, sizeof h, 0) != sizeof h) {
-        printf("audio: app is not running (%s)\n", strerror(errno));
-        pcm_close();
-    } else printf("audio: connected to app, %u Hz\n", (unsigned)rate);
-}
 static void on_pcm(int16_t *s, int frames, int channels, int sample_rate, void *ctx) {
     (void)sample_rate; (void)ctx;
     int16_t out[256 * 2];
-    frames_decoded += (uint64_t)frames;
-    if (pcm < 0 || frames > 256) { frames_dropped += (uint64_t)frames; return; }
+    if (frames > 256) return;
     for (int i = 0; i < frames; i++) {
         out[2 * i]     = (int16_t)((float)s[channels * i] * gain);
         out[2 * i + 1] = (int16_t)((float)s[channels * i + channels - 1] * gain);
     }
-    // Never block the Bluetooth thread. If the app stalls, drop whole frames.
-    while (tail_len) {
-        ssize_t w = send(pcm, tail, tail_len, MSG_DONTWAIT);
-        if (w <= 0) { frames_dropped += (uint64_t)frames; if (w < 0 && errno != EAGAIN) pcm_close(); return; }
-        tail_len -= (size_t)w; memmove(tail, tail + w, tail_len);
-    }
-    size_t n = (size_t)frames * 4;
-    ssize_t w = send(pcm, out, n, MSG_DONTWAIT);
-    if (w < 0) {
-        frames_dropped += (uint64_t)frames;
-        if (errno != EAGAIN) { printf("audio: app went away (%s)\n", strerror(errno)); pcm_close(); }
-        return;
-    }
-    size_t cut = (size_t)w % 4;
-    if (cut) { tail_len = 4 - cut; memcpy(tail, (uint8_t *)out + w, tail_len); }
-    frames_dropped += (n - (size_t)w) / 4;
+    frames_decoded += (uint64_t)frames;
+    bt_audio_push(out, (uint32_t)frames);
 }
 
 // ---- A2DP ----
@@ -92,12 +50,11 @@ static void on_media(uint8_t seid, uint8_t *p, uint16_t n) {
     if (have_seq && seq != next_seq) packets_lost += (uint16_t)(seq - next_seq);
     next_seq = (uint16_t)(seq + 1); have_seq = true; packets++;
     if (p[head] & 0x80) return;                            // fragmented SBC: not seen in practice
-    if (playing && pcm < 0 && packets % 256 == 0) pcm_open();   // app started late
     sbc->decode_signed_16(&sbc_state, 0, p + head + 1, (uint16_t)(n - head - 1));
 }
 static void stream_stop(void) {
-    if (playing) printf("stream stopped: %llu frames, %llu dropped, %u packets lost\n", frames_decoded, frames_dropped, (unsigned)packets_lost);
-    playing = false; pcm_close();
+    if (playing) printf("stream stopped: %llu frames, %u packets lost\n", frames_decoded, (unsigned)packets_lost);
+    playing = false; bt_audio_stop();
 }
 static void on_a2dp(uint8_t type, uint16_t ch, uint8_t *p, uint16_t n) {
     (void)ch; (void)n;
@@ -116,8 +73,8 @@ static void on_a2dp(uint8_t type, uint16_t ch, uint8_t *p, uint16_t n) {
             printf("stream started\n");
             sbc = btstack_sbc_decoder_bluedroid_init_instance(&sbc_state);
             sbc->configure(&sbc_state, SBC_MODE_STANDARD, on_pcm, NULL);
-            have_seq = false; packets = packets_lost = 0; frames_decoded = frames_dropped = 0; playing = true;
-            pcm_open();
+            have_seq = false; packets = packets_lost = 0; frames_decoded = 0; playing = true;
+            bt_audio_start(rate);
             break;
         case A2DP_SUBEVENT_STREAM_SUSPENDED:
         case A2DP_SUBEVENT_STREAM_RELEASED:
@@ -153,10 +110,10 @@ static btstack_timer_source_t ticker, watchdog;
 
 static void on_tick(btstack_timer_source_t *t) {
     uint64_t in, out; bt_uart_counters(&in, &out);
-    pcm_read_status();
-    if (playing) printf("app: %s\n", app_status);
-    if (playing) printf("playing: packets %u lost %u, frames %llu dropped %llu, uart in %llu out %llu\n",
-        (unsigned)packets, (unsigned)packets_lost, frames_decoded, frames_dropped, in, out);
+    if (playing) {
+        char line[256]; bt_audio_status(line, sizeof line);
+        printf("playing: packets %u lost %u, uart in %llu out %llu, %s\n", (unsigned)packets, (unsigned)packets_lost, in, out, line);
+    }
     btstack_run_loop_set_timer(t, 5000);
     btstack_run_loop_add_timer(t);
 }
@@ -255,6 +212,6 @@ int bt_sink_run(const bt_sink_options *o) {
     btstack_run_loop_add_timer(&ticker);
     hci_power_control(HCI_POWER_ON);
     btstack_run_loop_execute();
-    pcm_close();
+    bt_audio_stop();
     return exit_code;
 }
