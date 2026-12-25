@@ -1,0 +1,9 @@
+build/
+third_party/
+private/
+*.deb
+*.ipa
+*.pklg
+*.log
+.DS_Store
+compile_commands.json

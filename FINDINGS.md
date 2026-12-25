@@ -1,0 +1,50 @@
+# Findings
+
+Evidence levels are strict: "verified on hardware" means it ran on the iPhone 5c.
+Experiment numbers refer to [TESTING.md](TESTING.md).
+
+## Verified on hardware
+
+- armv7 code built with Xcode 27 runs on iOS 10.3.3 when compiled with `-marm` (E2, E3).
+- PCM received from a Mac over USB plays through the phone's audio output with no
+  underruns. A microphone heard the tone (E3). Route was the built-in speaker.
+- Installing and launching needs no root, no SSH and no space on `/` (E2).
+- The 5c supports Interdevice Audio, but its host-to-phone audio interface has no
+  endpoints (E1).
+- The live IORegistry shows the Bluetooth serial client at 3 Mbaud (E0).
+
+## Verified from source code or binaries
+
+- `BTServer` 10.3.3 implements the A2DP source role and has no local audio sink.
+- The kernel control `com.apple.uart.bluetooth` still exists in the 10.3.3 kernel, and
+  `BlueTool` uses it with the same values BTstack's old port used.
+- BTstack's old iOS port had no A2DP sink. Current BTstack has one but no iOS port.
+- `BlueTool` 10.3.3 carries firmware for the 5c's BCM4334.
+- AirSpeaker 1.4.5 contains a real `armv7s` slice.
+
+## Strongly supported but untested
+
+- A daemon can take the Bluetooth chip from Apple's stack and run BTstack's A2DP sink on
+  the 5c. Every link in the chain is documented or seen in the binaries, but **no one has
+  shown it working on this phone, and neither have we.**
+- `pr_engine` handles clock drift: correct in simulation up to 300 ppm, not yet measured
+  against a real independent clock.
+- Headphone jack output: iOS routes to it automatically, but no plug was inserted yet.
+
+## Speculative
+
+- HFP microphone forwarding.
+- A custom USB Audio Class device from userspace.
+- Turning Bluetooth off in Settings may be enough to free the chip, as InternalBlue does on
+  newer phones, without unloading daemons.
+
+## Disproven
+
+- "Interdevice Audio could make the phone a USB DAC." The needed interface is a stub (E1).
+- "BTstack accesses the UART through netgraph." It is a kernel control socket.
+- "Current Xcode cannot build armv7." It can, with three workarounds.
+
+## Blocked
+
+- Anything that needs root, including all Bluetooth work, needs a root shell on the phone.
+  There is no SSH server on it yet. See [ROADMAP.md](ROADMAP.md).
