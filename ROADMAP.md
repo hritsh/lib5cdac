@@ -7,15 +7,18 @@
 - PCM over USB to the phone's speaker
 - Root shell over USB (E5)
 - Bluetooth chip runs under our own code and returns to iOS (E6)
+- Bluetooth music from a phone through the headphone jack (E7)
 
 ## Next, in order
 
 Bluetooth is the goal: the receiver must work without Wi-Fi.
 
-1. BTstack A2DP sink feeding the engine. Pair, connect, hear audio.
-2. Jack output with headphones; one hour locked; disconnect and reconnect.
-3. AVRCP, EarPods buttons, battery and codec status, EQ.
-4. Original cassette-style UI. Only after Bluetooth audio works reliably.
+1. On/off control on the phone, so no computer is needed.
+2. Stability: tune the drift loop after a restart; one hour locked; range; battery use.
+3. Only be discoverable when asked. Today anyone nearby can pair while it runs.
+4. Reversible package with a clean uninstall. `/` is nearly full, so install under `/var`.
+5. EarPods buttons, track names, battery and codec status, EQ, latency setting.
+6. Original cassette-style UI.
 
 ## Parked
 
@@ -23,4 +26,4 @@ Bluetooth is the goal: the receiver must work without Wi-Fi.
 
 ## Blocked
 
-- Step 2 needs someone to plug in headphones.
+- Nothing at the moment.

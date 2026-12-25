@@ -3,15 +3,17 @@
 Turns an old jailbroken iPhone into a wireless receiver for wired headphones.
 Target: iPhone 5c (A6, 32-bit), iOS 10.3.3.
 
-**Status: early, not usable as a receiver yet.**
+**Status: Bluetooth audio works on the iPhone 5c, through the headphone jack. It is a working
+prototype: you start it from a computer over USB, and there is no on-phone control yet.**
 
 | Input | State on the iPhone 5c |
 |---|---|
 | PCM from a computer over USB | Plays through the speaker, no underruns in a short test |
 | AirPlay 1 over Wi-Fi | Phone is discoverable; playback does not work yet |
-| Bluetooth A2DP | Researched only. Needs root; nothing has run on the phone |
+| Bluetooth A2DP (SBC 44.1 kHz) | **Works** with a Galaxy Z Flip 6: speaker and headphones, no lost packets in a short test |
 
-Headphone jack output, locked-screen playback and reconnecting are untested.
+Long sessions, locked-screen playback and other source devices are untested. While it runs,
+iOS's own Bluetooth is off; it returns when the receiver stops or the phone reboots.
 
 - [BUILD.md](BUILD.md): build and install
 - [RESEARCH.md](RESEARCH.md): how each route could work, with sources

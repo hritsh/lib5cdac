@@ -87,7 +87,7 @@ Identifiers and raw logs stay out of this file.
 - **Not checked:** that iOS's own Bluetooth still pairs and connects afterwards.
 - **Next:** E7, receive audio.
 
-## E7 — Receive audio from a phone (2026-12-25, open)
+## E7 — Receive audio from a phone (2026-12-25, done)
 
 - **Hypothesis:** BTstack's A2DP sink plays music from a Galaxy Z Flip 6 on the 5c.
 - **Attempt 1:** found and connected, but pairing timed out after 32 s (status 0x05). BTstack
@@ -103,7 +103,13 @@ Identifiers and raw logs stay out of this file.
   accepting connections. It was idle, and iOS probably suspended it; not investigated.
 - **Change:** the daemon now plays the audio itself and needs no app. `5cdacd tone` played
   1870 Hz with 0 underruns, and the Mac's microphone heard it about 25 dB above the room.
-- **Next:** repeat over Bluetooth and listen.
+- **Attempt 4: works.** The Flip reconnected with its stored key and played music. The owner
+  heard it from the speaker and then through headphones in the jack ("working perfectly").
+  The log agrees: route changed from Speaker to Headphones, 0 packets lost, 0 underruns,
+  0 frames dropped, about 5% CPU for the daemon.
+- **Seen in the log, not audible:** after a stream restarts, the drift correction swings to
+  about 4800 ppm and the buffer dips to 3600 of 8192 frames. Needs tuning before long runs.
+- **Not covered:** long sessions, locked screen, latency, other sources, range.
 
 ## Host tests
 
