@@ -102,7 +102,7 @@ Problems it reports that we should design for:
   embed. We do not commit it; it arrives with the pinned AirFloat checkout at build time.
 - **Android sources** have no AirPlay. [Lampan](https://f-droid.org/en/packages/com.egron.lampan/)
   (MIT, F-Droid, Android 10+) captures app audio and sends AirPlay 1. Apps can opt out of
-  capture (Spotify and most DRM apps do), so Bluetooth stays the right answer for the Galaxy.
+  capture (some streaming apps reportedly do), so Bluetooth stays the right answer for the Galaxy.
 - Everything is plain LAN multicast plus TCP/UDP, so a phone hotspot works as the network
   as long as it allows client-to-host traffic. Untested.
 
